@@ -1,0 +1,19 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<h2>My Project Status</h2>
+
+{% if project %}
+
+<p><b>File:</b> {{ project.filename }}</p>
+<p><b>Status:</b> {{ project.status }}</p>
+<p><b>Teacher Feedback:</b> {{ project.feedback }}</p>
+
+{% else %}
+
+<p>No project uploaded yet.</p>
+
+{% endif %}
+
+{% endblock %}

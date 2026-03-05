@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Upload Project</h2>
+
+<form method="POST" enctype="multipart/form-data">
+
+<input type="file" name="project_file" required>
+
+<br><br>
+
+<button type="submit">Upload Project</button>
+
+</form>
+
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+.register-box {
+  width: 450px;
+  margin: 60px auto;
+  background: #112240;
+  padding: 40px;
+  border-radius: 10px;
+  color: white;
+}
+
+.register-box h2 {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.register-box input,
+.register-box select {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border-radius: 5px;
+  border: none;
+}
+
+.register-box button {
+  width: 100%;
+  padding: 10px;
+  background: #c9a84c;
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+}
+</style>
+
+<div class="register-box">
+  <h2>Create Account</h2>
+  <form method="POST">
+    <input type="text" name="name" placeholder="Full Name" required>
+    <input type="email" name="email" placeholder="Email" required>
+    <input type="password" name="password" placeholder="Password" required>
+    <input type="text" name="usn" placeholder="USN">
+<input type="text" name="roll_number" placeholder="Roll Number">
+<input type="text" name="college_name" placeholder="College Name">
+<input type="text" name="state" placeholder="State">
+
+    <select name="role" required>
+    <option value="">Select Role</option>
+    <option value="student">Student</option>
+    <option value="teacher">Teacher</option>
+    <option value="admin">Admin</option>
+</select>
+
+    <input type="text" name="teacher_code" placeholder="Teacher Access Code">
+
+    <button type="submit">Register</button>
+  </form>
+</div>
+
+{% endblock %}

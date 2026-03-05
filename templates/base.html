@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Academic Project System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, Arial, sans-serif;
+      margin: 0;
+      background: #f5f5f5;
+    }
+
+    header {
+      background: #112240;
+      padding: 15px 30px;
+    }
+
+    nav a {
+      color: white;
+      margin-right: 15px;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    nav a:hover {
+      text-decoration: underline;
+    }
+
+    .container {
+      padding: 30px;
+    }
+
+    /* Flash Styles */
+    .flash-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1000;
+    }
+
+    .flash {
+      padding: 12px 20px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      color: white;
+      font-weight: 500;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    .flash.success {
+      background: #28a745;
+    }
+
+    .flash.error {
+      background: #dc3545;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar only if logged in -->
+{% if session.get("user_id") %}
+<header>
+  <nav>
+    {% if session.get("role") == "admin" %}
+<a href="{{ url_for('admin_dashboard') }}">Admin</a>
+{% endif %}
+
+    {% if session.get("role") == "teacher" %}
+        <a href="{{ url_for('upload_csv') }}">Upload CSV</a>
+    {% endif %}
+
+    {% if session.get("role") == "student" %}
+        <a href="{{ url_for('students_individual') }}">Students</a>
+    {% endif %}
+
+    <a href="{{ url_for('profile') }}">Profile</a>
+
+    <a href="{{ url_for('logout') }}">Logout</a>
+
+  </nav>
+</header>
+{% endif %}
+
+<div class="container">
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div id="flash-container" class="flash-container">
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+
+    <script>
+      setTimeout(function() {
+        const flash = document.getElementById("flash-container");
+        if (flash) {
+          flash.style.transition = "opacity 0.5s ease";
+          flash.style.opacity = "0";
+          setTimeout(() => flash.remove(), 500);
+        }
+      }, 2500); // Now disappears after 2.5 seconds
+    </script>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+</div>
+
+</body>
+</html>

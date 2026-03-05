@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic Project Management System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+html{scroll-behavior:smooth}
+
+body{
+    background:#0f2027;
+    color:white;
+    transition:0.4s;
+    overflow-x:hidden;
+}
+
+/* DARK/LIGHT MODE */
+.light{
+    background:#f4f6f9;
+    color:#111;
+}
+
+/* PARTICLES */
+#particles{
+    position:fixed;
+    width:100%;
+    height:100%;
+    z-index:-1;
+}
+
+/* NAV */
+nav{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:20px 60px;
+    position:fixed;
+    width:100%;
+    backdrop-filter:blur(15px);
+    background:rgba(255,255,255,0.05);
+    z-index:1000;
+}
+
+.logo{font-weight:600;font-size:20px}
+
+.nav-buttons button{
+    padding:8px 18px;
+    border-radius:25px;
+    border:none;
+    cursor:pointer;
+    margin-left:15px;
+    font-weight:500;
+    transition:0.3s;
+}
+
+.login{background:white;color:#203a43;}
+.register{background:#ff9800;color:white;box-shadow:0 0 15px #ff9800;}
+.toggle{background:#222;color:white}
+
+/* HERO */
+.hero{
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    padding:20px;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+}
+
+.hero h1{
+    font-size:50px;
+    margin-bottom:20px;
+}
+
+.hero span{color:#ff9800}
+
+.hero p{
+    font-size:18px;
+    max-width:700px;
+    margin-bottom:30px;
+}
+
+.hero button{
+    padding:15px 40px;
+    border-radius:30px;
+    border:none;
+    background:#ff9800;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    box-shadow:0 0 20px #ff9800;
+}
+
+/* WAVE */
+.wave{
+    position:relative;
+    top:-5px;
+}
+
+/* FEATURES */
+.features{
+    padding:100px 10%;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:30px;
+}
+
+.card{
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(15px);
+    padding:40px;
+    border-radius:20px;
+    text-align:center;
+    transition:0.4s;
+    opacity:0;
+    transform:translateY(40px);
+}
+
+.card.show{
+    opacity:1;
+    transform:translateY(0);
+}
+
+.card:hover{
+    transform:translateY(-10px);
+}
+
+.card h3{margin-bottom:15px;color:#ff9800}
+
+/* STATS */
+.stats{
+    padding:80px 10%;
+    display:flex;
+    justify-content:space-around;
+    text-align:center;
+    flex-wrap:wrap;
+}
+
+.stat h2{font-size:40px;color:#ff9800}
+
+/* FOOTER */
+footer{
+    text-align:center;
+    padding:30px;
+    background:#111;
+}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+    nav{padding:15px 20px}
+    .hero h1{font-size:32px}
+    .stats{flex-direction:column;gap:30px}
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="particles"></canvas>
+
+<nav>
+    <div class="logo">GNDEC Project Portal</div>
+    <div class="nav-buttons">
+        <button class="toggle" onclick="toggleMode()">Mode</button>
+        <a href="{{ url_for('login_page') }}"><button class="login">Login</button></a>
+        <a href="{{ url_for('register_page') }}"><button class="register">Register</button></a>
+    </div>
+</nav>
+
+<section class="hero">
+    <h1>Academic <span id="typing"></span></h1>
+    <p>Secure, intelligent and analytics-driven academic project evaluation platform.</p>
+    <a href="{{ url_for('login_page') }}"><button>Get Started</button></a>
+</section>
+
+<div class="wave">
+<svg viewBox="0 0 1440 320"><path fill="#ff9800" fill-opacity="0.3"
+d="M0,224L80,208C160,192,320,160,480,176C640,192,800,256,960,256C1120,256,1280,192,1360,160L1440,128L1440,0L0,0Z"></path></svg>
+</div>
+
+<section class="features">
+    <div class="card"><h3>Secure Authentication</h3><p>Encrypted role-based login system.</p></div>
+    <div class="card"><h3>Automated Evaluation</h3><p>Instant mark calculation and PDF reports.</p></div>
+    <div class="card"><h3>Analytics Dashboard</h3><p>Batch-wise and guide-wise insights.</p></div>
+    <div class="card"><h3>AI Trend Analysis</h3><p>Identify trending project domains.</p></div>
+</section>
+
+{% if session.get('user_id') %}
+<section class="stats">
+    <div class="stat">
+        <h2 id="students">0</h2>
+        <p>Students</p>
+    </div>
+    <div class="stat">
+        <h2 id="projects">0</h2>
+        <p>Projects</p>
+    </div>
+    <div class="stat">
+        <h2 id="guides">0</h2>
+        <p>Guides</p>
+    </div>
+</section>
+{% endif %}
+
+<footer>
+© 2026 Guru Nanak Dev Engineering College, Bidar | All Rights Reserved
+</footer>
+
+<script>
+// DARK MODE
+function toggleMode(){document.body.classList.toggle("light");}
+
+// TYPING
+const words=["Project Management","Evaluation System","Analytics Platform"];
+let i=0,j=0,current="",del=false;
+function type(){
+current=words[i];
+document.getElementById("typing").textContent=current.substring(0,j);
+if(!del&&j<current.length)j++;
+else if(del&&j>0)j--;
+else if(!del&&j===current.length){del=true;setTimeout(type,1000);return;}
+else{del=false;i=(i+1)%words.length;}
+setTimeout(type,del?50:100);
+}
+type();
+
+// SCROLL REVEAL
+const cards=document.querySelectorAll('.card');
+window.addEventListener('scroll',()=>{
+cards.forEach(card=>{
+if(card.getBoundingClientRect().top<window.innerHeight*0.85)
+card.classList.add('show');
+});
+});
+
+// COUNTER
+function animate(id,end){
+let i=0;let obj=document.getElementById(id);
+let timer=setInterval(()=>{i++;obj.textContent=i;
+if(i>=end)clearInterval(timer);},20);
+}
+{% if session.get('user_id') %}
+animate("students", {{ students }});
+animate("projects", {{ projects }});
+animate("guides", {{ guides }});
+{% endif %}
+// PARTICLES
+const canvas=document.getElementById("particles");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+let particles=[];
+for(let i=0;i<100;i++){
+particles.push({x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,r:Math.random()*2});
+}
+function draw(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="rgba(255,255,255,0.6)";
+particles.forEach(p=>{
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+ctx.fill();
+p.y+=0.4;
+if(p.y>canvas.height)p.y=0;
+});
+requestAnimationFrame(draw);
+}
+draw();
+</script>
+
+</body>
+</html>

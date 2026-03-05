@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+.profile-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-top: 60px;
+}
+
+.profile-card {
+    width: 650px;
+    background: white;
+    padding: 40px;
+    border-radius: 15px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+}
+
+.profile-title {
+    text-align: center;
+    font-size: 26px;
+    margin-bottom: 30px;
+    color: #112240;
+}
+
+.profile-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.profile-label {
+    font-weight: 600;
+    color: #444;
+}
+
+.profile-value {
+    color: #112240;
+}
+
+.edit-btn {
+    display: block;
+    margin-top: 25px;
+    text-align: center;
+}
+
+.edit-btn a {
+    padding: 10px 25px;
+    background: #112240;
+    color: white;
+    border-radius: 25px;
+    text-decoration: none;
+}
+</style>
+
+<div class="profile-wrapper">
+    <div class="profile-card">
+
+        <div class="profile-title">My Profile</div>
+
+        <div class="profile-row">
+            <span class="profile-label">Name</span>
+            <span class="profile-value">{{ user.name }}</span>
+        </div>
+
+        <div class="profile-row">
+            <span class="profile-label">Email</span>
+            <span class="profile-value">{{ user.email }}</span>
+        </div>
+
+        <div class="profile-row">
+            <span class="profile-label">Role</span>
+            <span class="profile-value">{{ user.role }}</span>
+        </div>
+
+        <div class="profile-row">
+            <span class="profile-label">USN</span>
+            <span class="profile-value">{{ user.usn }}</span>
+        </div>
+
+        <div class="profile-row">
+            <span class="profile-label">Roll Number</span>
+            <span class="profile-value">{{ user.roll_number }}</span>
+        </div>
+
+        <div class="profile-row">
+            <span class="profile-label">College Name</span>
+            <span class="profile-value">{{ user.college_name }}</span>
+        </div>
+
+        <div class="profile-row">
+            <span class="profile-label">State</span>
+            <span class="profile-value">{{ user.state }}</span>
+        </div>
+
+        <div class="edit-btn">
+            <a href="{{ url_for('edit_profile') }}">Edit Profile</a>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
