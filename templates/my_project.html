@@ -1,19 +1,128 @@
-
 {% extends "base.html" %}
 {% block content %}
 
-<h2>My Project Status</h2>
+<style>
+    .status-wrapper {
+        min-height: 85vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 40px 20px;
+    }
 
-{% if project %}
+    .status-card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        padding: 50px;
+        width: 100%;
+        max-width: 600px;
+        text-align: center;
+        color: white;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
 
-<p><b>File:</b> {{ project.filename }}</p>
-<p><b>Status:</b> {{ project.status }}</p>
-<p><b>Teacher Feedback:</b> {{ project.feedback }}</p>
+    .status-card h2 {
+        color: #ff9800; /* Theme Orange */
+        margin-bottom: 30px;
+        font-size: 2rem;
+        font-weight: 700;
+    }
 
-{% else %}
+    .info-group {
+        margin-bottom: 25px;
+        text-align: left;
+        background: rgba(255, 255, 255, 0.03);
+        padding: 20px;
+        border-radius: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
 
-<p>No project uploaded yet.</p>
+    .info-label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #ff9800;
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+    }
 
-{% endif %}
+    .info-value {
+        font-size: 1.1rem;
+        color: #ffffff;
+        word-break: break-all;
+    }
+
+    /* Dynamic Status Colors */
+    .status-text {
+        font-weight: 800;
+        padding: 5px 12px;
+        border-radius: 6px;
+    }
+    .status-Rejected { color: #ff5252; background: rgba(255, 82, 82, 0.1); }
+    .status-Approved { color: #00e676; background: rgba(0, 230, 118, 0.1); }
+    .status-Pending { color: #ff9800; background: rgba(255, 152, 0, 0.1); }
+
+    .feedback-box {
+        margin-top: 20px;
+        padding: 20px;
+        background: rgba(255, 82, 82, 0.05);
+        border-left: 4px solid #ff5252;
+        text-align: left;
+    }
+
+    .btn-back {
+        display: inline-block;
+        margin-top: 30px;
+        color: #ff9800;
+        text-decoration: none;
+        font-weight: 600;
+        transition: 0.3s;
+    }
+
+    .btn-back:hover {
+        transform: translateX(-5px);
+        text-decoration: underline;
+    }
+</style>
+
+<div class="status-wrapper">
+    <div class="status-card">
+        <h2>My Project Status</h2>
+
+        {% if project %}
+            <div class="info-group">
+                <span class="info-label">File Name</span>
+                <span class="info-value"><i class="far fa-file-pdf"></i> {{ project.filename }}</span>
+            </div>
+
+            <div class="info-group">
+                <span class="info-label">Current Status</span>
+                <span class="info-value status-text status-{{ project.status }}">
+                    {{ project.status }}
+                </span>
+            </div>
+
+            {% if project.status == 'Rejected' %}
+                <div class="feedback-box">
+                    <span class="info-label" style="color: #ff5252;">Teacher Feedback</span>
+                    <p style="margin: 5px 0 0 0; color: #efefef;">{{ project.feedback or "No specific reason provided." }}</p>
+                </div>
+            {% endif %}
+
+        {% else %}
+            <p style="color: #ccc;">You haven't uploaded a project yet.</p>
+            <a href="{{ url_for('upload_project') }}" class="btn-back" style="text-decoration: underline;">Upload Now</a>
+        {% endif %}
+
+        <br>
+        <a href="{{ url_for('dashboard') }}" class="btn-back">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
 
 {% endblock %}

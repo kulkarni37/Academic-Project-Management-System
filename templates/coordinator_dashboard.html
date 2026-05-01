@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    .coord-container { padding: 60px 40px; min-height: 100vh; color: white; }
+    .glass-card {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(15px);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 30px;
+        margin-bottom: 30px;
+    }
+    .upload-box {
+        display: flex; align-items: center; gap: 20px;
+        padding: 20px; border: 2px dashed rgba(0, 229, 255, 0.3); border-radius: 15px;
+    }
+    .custom-file-upload {
+        background: #00e5ff; color: #000; padding: 10px 20px;
+        border-radius: 8px; font-weight: bold; cursor: pointer;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th { color: #ff9800; text-transform: uppercase; font-size: 0.8rem; padding: 15px; border-bottom: 2px solid rgba(255, 152, 0, 0.2); }
+    td { padding: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+</style>
+
+<div class="coord-container">
+    <h2 style="color: #ff9800; margin-bottom: 10px;">Coordinator <span style="color: #fff;">Panel</span></h2>
+    <p style="opacity: 0.6; margin-bottom: 30px;">Manage project allocations and master records via CSV upload.</p>
+
+    <div class="glass-card">
+        <h4 style="margin-bottom: 15px;"><i class="fas fa-file-import"></i> Import Project Master List</h4>
+        <form method="POST" enctype="multipart/form-data" class="upload-box">
+            <input type="file" name="csv_file" id="csv_file" accept=".csv" required>
+            <button type="submit" class="custom-file-upload" style="border: none;">UPLOAD & SYNC DATA</button>
+        </form>
+        <small style="display: block; margin-top: 10px; color: #aaa;">CSV Format: group_no, project_name, leader_email, guide_name, partners</small>
+    </div>
+
+    <div class="glass-card" style="padding: 0; overflow: hidden;">
+        <table>
+            <thead style="background: rgba(255,255,255,0.02);">
+                <tr>
+                    <th>Group ID</th>
+                    <th>Project Title</th>
+                    <th>Team Leader</th>
+                    <th>Partners</th>
+                    <th>Guide</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in projects %}
+                <tr>
+                    <td style="color: #00e5ff; font-weight: bold;">{{ p.group_no }}</td>
+                    <td><b>{{ p.project_name }}</b></td>
+                    <td>{{ p.student.name }}</td>
+                    <td style="font-size: 0.85rem; opacity: 0.7;">{{ p.partners_data }}</td>
+                    <td>{{ p.teacher.name if p.teacher else 'Not Assigned' }}</td>
+                    <td>
+                        <span style="color: {{ '#4caf50' if p.status == 'Approved' else '#ff9800' }};">
+                            ● {{ p.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

@@ -2,102 +2,171 @@
 {% block content %}
 
 <style>
-.profile-wrapper {
-    display: flex;
-    justify-content: center;
-    margin-top: 60px;
-}
+    .profile-wrapper {
+        min-height: 90vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 40px 20px;
+    }
 
-.profile-card {
-    width: 650px;
-    background: white;
-    padding: 40px;
-    border-radius: 15px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.1);
-}
+    .profile-card {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 30px;
+        padding: 50px;
+        width: 100%;
+        max-width: 600px;
+        text-align: center;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+    }
 
-.profile-title {
-    text-align: center;
-    font-size: 26px;
-    margin-bottom: 30px;
-    color: #112240;
-}
+    /* Avatar Circle */
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(135deg, #ff9800, #f57c00);
+        color: white;
+        font-size: 3rem;
+        font-weight: 700;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 50%;
+        margin: 0 auto 20px;
+        box-shadow: 0 10px 20px rgba(255, 152, 0, 0.3);
+        text-transform: uppercase;
+    }
 
-.profile-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 12px 0;
-    border-bottom: 1px solid #eee;
-}
+    .profile-card h2 {
+        color: white;
+        margin: 0;
+        text-transform: capitalize;
+        font-size: 2rem;
+    }
 
-.profile-label {
-    font-weight: 600;
-    color: #444;
-}
+    .profile-card .role-badge {
+        color: #ff9800;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        display: block;
+        margin-bottom: 30px;
+    }
 
-.profile-value {
-    color: #112240;
-}
+    /* Field Styling */
+    .profile-info-group {
+        text-align: left;
+        margin-bottom: 20px;
+        background: rgba(255, 255, 255, 0.03);
+        padding: 15px 20px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
 
-.edit-btn {
-    display: block;
-    margin-top: 25px;
-    text-align: center;
-}
+    .info-label {
+        display: block;
+        font-size: 0.75rem;
+        color: #ff9800;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-bottom: 5px;
+    }
 
-.edit-btn a {
-    padding: 10px 25px;
-    background: #112240;
-    color: white;
-    border-radius: 25px;
-    text-decoration: none;
-}
+    .info-value {
+        color: #ffffff;
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    /* Button Styling */
+    .profile-actions {
+        display: flex;
+        gap: 15px;
+        margin-top: 35px;
+    }
+
+    .btn-profile {
+        flex: 1;
+        padding: 14px;
+        border-radius: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: 0.3s;
+        text-align: center;
+    }
+
+    .btn-edit {
+        background: #ff9800;
+        color: #000;
+        border: none;
+    }
+
+    .btn-password {
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-profile:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    }
+
+    .btn-edit:hover { background: #ffa726; }
+    .btn-password:hover { background: rgba(255, 255, 255, 0.1); border-color: white; }
+
 </style>
 
 <div class="profile-wrapper">
     <div class="profile-card">
-
-        <div class="profile-title">My Profile</div>
-
-        <div class="profile-row">
-            <span class="profile-label">Name</span>
-            <span class="profile-value">{{ user.name }}</span>
+        <div class="profile-avatar">
+            {{ user.name[0] }}
         </div>
 
-        <div class="profile-row">
-            <span class="profile-label">Email</span>
-            <span class="profile-value">{{ user.email }}</span>
+        <h2>{{ user.name }}</h2>
+        <span class="role-badge">{{ user.role }}</span>
+
+        <div class="profile-info-group">
+            <span class="info-label">Email Address</span>
+            <span class="info-value">{{ user.email }}</span>
         </div>
 
-        <div class="profile-row">
-            <span class="profile-label">Role</span>
-            <span class="profile-value">{{ user.role }}</span>
+        {% if user.role == "student" %}
+        <div class="profile-info-group">
+            <span class="info-label">University Seat Number (USN)</span>
+            <span class="info-value">{{ user.usn or 'Not Provided' }}</span>
         </div>
 
-        <div class="profile-row">
-            <span class="profile-label">USN</span>
-            <span class="profile-value">{{ user.usn }}</span>
+        <div class="profile-info-group">
+            <span class="info-label">College</span>
+            <span class="info-value">{{ user.college_name or 'Not Provided' }}</span>
+        </div>
+        {% endif %}
+
+        {% if user.role == "teacher" %}
+        <div class="profile-info-group">
+            <span class="info-label">Contact Number</span>
+            <span class="info-value">{{ user.phone or 'Not Provided' }}</span>
+        </div>
+        {% endif %}
+
+        <div class="profile-actions">
+            <a href="{{ url_for('edit_profile') }}" class="btn-profile btn-edit">
+                <i class="fas fa-edit"></i> Edit Profile
+            </a>
+            <a href="{{ url_for('change_password') }}" class="btn-profile btn-password">
+                <i class="fas fa-key"></i> Change Password
+            </a>
         </div>
 
-        <div class="profile-row">
-            <span class="profile-label">Roll Number</span>
-            <span class="profile-value">{{ user.roll_number }}</span>
-        </div>
-
-        <div class="profile-row">
-            <span class="profile-label">College Name</span>
-            <span class="profile-value">{{ user.college_name }}</span>
-        </div>
-
-        <div class="profile-row">
-            <span class="profile-label">State</span>
-            <span class="profile-value">{{ user.state }}</span>
-        </div>
-
-        <div class="edit-btn">
-            <a href="{{ url_for('edit_profile') }}">Edit Profile</a>
-        </div>
-
+        <a href="{{ url_for('dashboard') }}" style="display:block; margin-top:20px; color:#888; text-decoration:none; font-size:0.8rem;">
+            &larr; Back to Dashboard
+        </a>
     </div>
 </div>
 

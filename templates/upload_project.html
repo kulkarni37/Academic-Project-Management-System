@@ -1,17 +1,142 @@
-<!DOCTYPE html>
 {% extends "base.html" %}
 {% block content %}
 
-<h2>Upload Project</h2>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
-<form method="POST" enctype="multipart/form-data">
+<style>
+    .upload-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 90vh;
+        padding: 20px;
+    }
 
-<input type="file" name="project_file" required>
+    .upload-card {
+        width: 100%;
+        max-width: 650px;
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        padding: 50px;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
 
-<br><br>
+    .upload-card h2 {
+        color: #ff9800;
+        margin-bottom: 30px;
+        font-weight: 700;
+        font-size: 1.8rem;
+    }
 
-<button type="submit">Upload Project</button>
+    /* FIXED DROP ZONE */
+    .drop-zone {
+        display: block; /* Ensure it behaves as a container */
+        border: 2px dashed rgba(255, 152, 0, 0.5);
+        border-radius: 20px;
+        padding: 50px 20px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: rgba(255, 152, 0, 0.03);
+        margin-bottom: 30px;
+        position: relative;
+    }
 
-</form>
+    .drop-zone:hover {
+        background: rgba(255, 152, 0, 0.08);
+        border-color: #ff9800;
+        box-shadow: inset 0 0 20px rgba(255, 152, 0, 0.1);
+    }
+
+    .drop-zone i {
+        font-size: 60px;
+        color: #ff9800;
+        margin-bottom: 15px;
+    }
+
+    .drop-zone p {
+        color: #efefef;
+        margin: 10px 0;
+        font-size: 1.1rem;
+    }
+
+    .file-info {
+        color: #888;
+        font-size: 0.85rem;
+        margin-top: 15px;
+    }
+
+    .btn-submit {
+        background: #ff9800;
+        color: #000;
+        border: none;
+        padding: 16px 40px;
+        border-radius: 12px;
+        font-weight: 800;
+        width: 100%;
+        cursor: pointer;
+        font-size: 1.1rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: 0.3s;
+        box-shadow: 0 10px 20px rgba(255, 152, 0, 0.2);
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-3px);
+        background: #ffa726;
+        box-shadow: 0 15px 30px rgba(255, 152, 0, 0.4);
+    }
+
+    /* Hide the default file input but keep it functional */
+    #project_file {
+        display: none;
+    }
+
+    /* Active file name highlight */
+    #file-name-display {
+        color: #ff9800;
+        font-weight: bold;
+        margin-top: 10px;
+        display: block;
+    }
+</style>
+
+<div class="upload-container">
+    <div class="upload-card">
+        <h2>Upload Your Project</h2>
+
+        <form action="{{ url_for('upload_project') }}" method="POST" enctype="multipart/form-data">
+            <label for="project_file" class="drop-zone">
+                <i class="fas fa-cloud-arrow-up"></i>
+                <p>Drag & drop your file here</p>
+                <p style="font-size: 0.9rem; opacity: 0.7;">or <span style="color: #ff9800; font-weight: bold;">Browse Files</span></p>
+                <input type="file" name="project_file" id="project_file" required onchange="showFileName()">
+                <span id="file-name-display"></span>
+            </label>
+
+            <div class="file-info">
+                Supported: .pdf, .zip, .docx (Max 10MB)
+            </div>
+
+            <button type="submit" class="btn-submit">
+                Submit Project
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function showFileName() {
+        const input = document.getElementById('project_file');
+        const display = document.getElementById('file-name-display');
+        if (input.files.length > 0) {
+            display.innerText = "Selected: " + input.files[0].name;
+        }
+    }
+</script>
 
 {% endblock %}

@@ -2,61 +2,211 @@
 {% block content %}
 
 <style>
-.register-box {
-  width: 450px;
-  margin: 60px auto;
-  background: #112240;
-  padding: 40px;
-  border-radius: 10px;
-  color: white;
+
+.register-container{
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:90vh;
 }
 
-.register-box h2 {
-  text-align: center;
-  margin-bottom: 25px;
+.register-card{
+width:500px;
+background:rgba(255,255,255,0.1);
+backdrop-filter:blur(12px);
+padding:45px;
+border-radius:18px;
+box-shadow:0 10px 40px rgba(0,0,0,0.4);
+border:1px solid rgba(255,255,255,0.15);
 }
 
-.register-box input,
-.register-box select {
-  width: 100%;
-  padding: 10px;
-  margin-bottom: 15px;
-  border-radius: 5px;
-  border: none;
+.register-title{
+text-align:center;
+font-size:30px;
+margin-bottom:30px;
+color:#ff9800;
+font-weight:600;
 }
 
-.register-box button {
-  width: 100%;
-  padding: 10px;
-  background: #c9a84c;
-  border: none;
-  border-radius: 5px;
-  font-weight: bold;
+.role-cards{
+display:flex;
+gap:12px;
+margin-bottom:25px;
 }
+
+.role-cards button{
+flex:1;
+padding:12px;
+border:none;
+background:#203a43;
+color:white;
+border-radius:8px;
+cursor:pointer;
+font-weight:500;
+transition:0.3s;
+}
+
+.role-cards button:hover{
+background:#ff9800;
+box-shadow:0 0 10px #ff9800;
+}
+
+.role-cards button.active{
+background:#ff9800;
+}
+
+input{
+width:100%;
+padding:13px;
+margin-bottom:15px;
+border-radius:8px;
+border:none;
+background:#203a43;
+color:white;
+font-size:14px;
+}
+
+input::placeholder{
+color:#ccc;
+}
+
+input:focus{
+outline:none;
+box-shadow:0 0 10px rgba(255,152,0,0.6);
+}
+
+.submit-btn{
+width:100%;
+padding:14px;
+background:#ff9800;
+border:none;
+border-radius:8px;
+font-weight:bold;
+cursor:pointer;
+font-size:15px;
+color:black;
+box-shadow:0 0 15px #ff9800;
+transition:0.3s;
+}
+
+.submit-btn:hover{
+transform:scale(1.03);
+}
+
+.hidden{
+display:none;
+}
+
 </style>
 
-<div class="register-box">
-  <h2>Create Account</h2>
-  <form method="POST">
-    <input type="text" name="name" placeholder="Full Name" required>
-    <input type="email" name="email" placeholder="Email" required>
-    <input type="password" name="password" placeholder="Password" required>
-    <input type="text" name="usn" placeholder="USN">
+<div class="register-container">
+
+<div class="register-card">
+
+<div class="register-title">
+Create Account
+</div>
+
+<form method="POST" action="{{ url_for('register_page') }}">
+
+<div class="role-cards">
+
+<button type="button" onclick="selectRole('student',this)">Student</button>
+<button type="button" onclick="selectRole('teacher',this)">Teacher</button>
+<button type="button" onclick="selectRole('coordinator',this)">Coordinator</button>
+<button type="button" onclick="selectRole('admin',this)">Admin</button>
+
+</div>
+
+<input type="hidden" name="role" id="role">
+
+<input type="text" name="name" placeholder="Full Name" required>
+<input type="email" name="email" placeholder="Email Address" required>
+<input type="password" name="password" placeholder="Password" required>
+
+<!-- STUDENT -->
+<div id="studentFields" class="hidden">
+<p style="color:#ff9800; font-weight:bold;">Student Details</p>
+<input type="text" name="usn" placeholder="USN">
 <input type="text" name="roll_number" placeholder="Roll Number">
 <input type="text" name="college_name" placeholder="College Name">
 <input type="text" name="state" placeholder="State">
-
-    <select name="role" required>
-    <option value="">Select Role</option>
-    <option value="student">Student</option>
-    <option value="teacher">Teacher</option>
-    <option value="admin">Admin</option>
-</select>
-
-    <input type="text" name="teacher_code" placeholder="Teacher Access Code">
-
-    <button type="submit">Register</button>
-  </form>
 </div>
+
+<!-- TEACHER -->
+<div id="teacherFields" class="hidden">
+<p style="color:#ff9800; font-weight:bold;">Teacher Details</p>
+<input type="text" name="teacher_code" placeholder="Teacher Access Code">
+<input type="text" name="phone" placeholder="Phone Number">
+<input type="text" name="college_teacher" placeholder="College Name">
+</div>
+
+<!-- COORDINATOR -->
+<div id="coordinatorFields" class="hidden">
+<p style="color:#ff9800; font-weight:bold;">Coordinator Details</p>
+<input type="text" name="coordinator_code" placeholder="Coordinator Access Code" >
+<input type="text" name="department" placeholder="Department">
+<input type="text" name="college_coordinator" placeholder="College Name">
+</div>
+
+<!-- ADMIN -->
+<div id="adminFields" class="hidden">
+<p style="color:#ff9800; font-weight:bold;">Admin Access</p>
+<input type="password" name="admin_code" placeholder="Admin Access Code">
+</div>
+
+<button type="submit" class="submit-btn">Register</button>
+
+</form>
+
+</div>
+
+</div>
+
+<script>
+
+function selectRole(role,btn){
+
+    document.getElementById("role").value = role
+
+    // hide all
+    document.getElementById("studentFields").style.display = "none"
+    document.getElementById("teacherFields").style.display = "none"
+    document.getElementById("coordinatorFields").style.display = "none"
+    document.getElementById("adminFields").style.display = "none"
+
+    // remove active
+    document.querySelectorAll(".role-cards button").forEach(b=>{
+        b.classList.remove("active")
+    })
+
+    btn.classList.add("active")
+
+    // show selected
+    if(role === "student"){
+        document.getElementById("studentFields").style.display = "block"
+    }
+
+    if(role === "teacher"){
+        document.getElementById("teacherFields").style.display = "block"
+    }
+
+    if(role === "coordinator"){
+        document.getElementById("coordinatorFields").style.display = "block"
+    }
+
+    if(role === "admin"){
+        document.getElementById("adminFields").style.display = "block"
+    }
+}
+
+
+// ✅ DEFAULT ROLE SELECTED
+window.onload = function(){
+    let btn = document.querySelector(".role-cards button")
+    selectRole('student', btn)
+}
+
+</script>
 
 {% endblock %}

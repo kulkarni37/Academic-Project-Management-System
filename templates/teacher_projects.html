@@ -1,69 +1,205 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h2 style="margin-top:20px;">Student Uploaded Projects</h2>
+<style>
+    .teacher-container {
+        padding: 60px 40px;
+        min-height: 100vh;
+        color: white;
+    }
 
-<table style="width:100%; border-collapse:collapse; margin-top:20px;">
+    .teacher-container h2 {
+        color: #ff9800;
+        font-size: 2.2rem;
+        margin-bottom: 30px;
+        font-weight: 800;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    }
 
-<tr style="background:#112240; color:white;">
-<th style="padding:12px;">Student Name</th>
-<th style="padding:12px;">File</th>
-<th style="padding:12px;">Status</th>
-<th style="padding:12px;">Download</th>
-<th style="padding:12px;">Action</th>
-</tr>
+    .glass-table-container {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        border-radius: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
 
-{% for project in projects %}
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
 
-<tr style="border-bottom:1px solid #ddd;">
+    .table-head {
+        background: rgba(255, 152, 0, 0.15);
+    }
 
-<td style="padding:10px;">
-{{ project.student.name }}
-</td>
+    .table-head th {
+        padding: 20px;
+        color: #ff9800;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 1.5px;
+        border-bottom: 2px solid rgba(255, 152, 0, 0.3);
+    }
 
-<td style="padding:10px;">
-{{ project.filename }}
-</td>
+    td {
+        padding: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        vertical-align: middle;
+    }
 
-<td style="padding:10px; font-weight:bold;
-{% if project.status == 'Approved' %}
-color:green;
-{% elif project.status == 'Rejected' %}
-color:red;
-{% else %}
-color:orange;
-{% endif %}
-">
-{{ project.status }}
-</td>
+    /* Professional Group ID Badge */
+    .group-id {
+        background: rgba(255, 152, 0, 0.1);
+        color: #ff9800;
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 152, 0, 0.3);
+        font-family: 'monospace';
+        font-weight: bold;
+    }
 
-<td style="padding:10px;">
-<a href="{{ url_for('download_project', filename=project.filename) }}"
-style="text-decoration:none; color:#112240; font-weight:bold;">
-Download
-</a>
-</td>
+    /* Marks Input & Buttons */
+    .marks-input {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid #4caf50;
+        border-radius: 8px;
+        color: white;
+        padding: 10px;
+        width: 90px;
+        margin-bottom: 8px;
+        text-align: center;
+        outline: none;
+    }
 
-<td style="padding:10px;">
+    .btn-approve {
+        display: block;
+        background: #4caf50;
+        color: white;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        font-weight: bold;
+        cursor: pointer;
+        width: 100%;
+        transition: 0.3s;
+    }
 
-<a href="{{ url_for('approve_project', id=project.id) }}"
-style="color:green; font-weight:bold; text-decoration:none;">
-Approve
-</a>
+    .btn-approve:hover {
+        background: #388e3c;
+        transform: scale(1.02);
+    }
 
-&nbsp;|&nbsp;
+    .btn-reject {
+        background: rgba(244, 67, 54, 0.2);
+        color: #f44336;
+        border: 1px solid #f44336;
+        padding: 8px;
+        border-radius: 8px;
+        width: 100%;
+        margin-top: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
 
-<a href="{{ url_for('reject_project', id=project.id) }}"
-style="color:red; font-weight:bold; text-decoration:none;">
-Reject
-</a>
+    .btn-reject:hover {
+        background: #f44336;
+        color: white;
+    }
 
-</td>
+    .status-dot {
+        height: 10px;
+        width: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
+</style>
 
-</tr>
+<div class="teacher-container">
+    <h2><i class="fas fa-chalkboard-teacher"></i> Guide Review <span style="color: #fff;">Portal</span></h2>
 
-{% endfor %}
+    <div class="glass-table-container">
+        <table>
+            <thead class="table-head">
+                <tr>
+                    <th>Group ID</th>
+                    <th>Leader Name</th>
+                    <th>Submited File</th>
+                    <th>Status</th>
+                    <th>Score</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in projects %}
+                <tr>
+                    <td>
+                        <span class="group-id">
+                            {{ project.group_no if project.group_no else "N/A" }}
+                        </span>
+                    </td>
 
-</table>
+                    <td style="text-transform: capitalize; font-weight: 600;">
+                        {{ project.student.name if project.student else "Unknown" }}
+                    </td>
+
+                    <td>
+                        {% if project.filename %}
+                            <a href="{{ url_for('download_project', filename=project.filename) }}" target="_blank" style="color: #00e5ff; text-decoration: none; font-weight: bold;">
+                                <i class="fas fa-file-pdf"></i> View Report
+                            </a>
+                        {% else %}
+                            <span style="opacity: 0.4;">No Upload</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if project.status == 'Approved' %}
+                            <span style="color: #4caf50;"><span class="status-dot" style="background:#4caf50;"></span>Approved</span>
+                        {% elif project.status == 'Rejected' %}
+                            <span style="color: #f44336;"><span class="status-dot" style="background:#f44336;"></span>Rejected</span>
+                        {% else %}
+                            <span style="color: #ff9800;"><span class="status-dot" style="background:#ff9800;"></span>Pending</span>
+                        {% endif %}
+                    </td>
+
+                    <td style="font-weight: 800; color: #00e5ff; font-size: 1.2rem;">
+                        {{ project.marks if project.marks else "--" }}
+                    </td>
+
+                    <td>
+                        {% if project.status == 'Pending' %}
+                            <!-- Approval & Marks -->
+                            <form action="{{ url_for('approve_project', id=project.id) }}" method="POST">
+                                <input type="number" name="marks" placeholder="0-100" required class="marks-input">
+                                <button type="submit" class="btn-approve">
+                                    <i class="fas fa-check-circle"></i> Approve & Grade
+                                </button>
+                            </form>
+
+                            <!-- Rejection -->
+                            <form action="{{ url_for('reject_project', id=project.id) }}" method="POST">
+                                <input type="text" name="feedback" placeholder="Reason..." required style="width: 100%; background:transparent; border:1px solid rgba(255,255,255,0.2); color:white; padding:5px; border-radius:4px; margin-top:10px;">
+                                <button type="submit" class="btn-reject">
+                                    <i class="fas fa-times-circle"></i> Reject
+                                </button>
+                            </form>
+                        {% else %}
+                            <div style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 10px; text-align: center;">
+                                <small style="opacity: 0.6; display: block; margin-bottom: 4px;">Review Completed</small>
+                                <span style="font-weight: bold; color: #ff9800;">{{ project.status }}</span>
+                            </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 
 {% endblock %}

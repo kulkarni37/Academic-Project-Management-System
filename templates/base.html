@@ -2,121 +2,144 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Academic Project System</title>
+  <title>APS 2026 | Academic Project System</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
   <style>
-    body {
-      font-family: system-ui, Arial, sans-serif;
+    html, body {
       margin: 0;
-      background: #f5f5f5;
-    }
-
-    header {
-      background: #112240;
-      padding: 15px 30px;
-    }
-
-    nav a {
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background: #0f2027;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       color: white;
-      margin-right: 15px;
-      text-decoration: none;
-      font-weight: 500;
     }
 
-    nav a:hover {
-      text-decoration: underline;
+    /* Minimalist Glass Navbar */
+    header {
+      background: rgba(15, 32, 39, 0.85);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      padding: 12px 50px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: white;
+      text-decoration: none;
+      letter-spacing: -0.5px;
+    }
+
+    .brand span {
+      color: #ff9800;
+    }
+
+    /* Only Logout link remains */
+    .logout-link {
+      color: #ff5252 !important;
+      border: 1px solid rgba(255, 82, 82, 0.35) !important;
+      padding: 8px 22px !important;
+      border-radius: 10px !important;
+      font-weight: 700 !important;
+      text-decoration: none;
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+      background: rgba(255, 82, 82, 0.05);
+    }
+
+    .logout-link:hover {
+      background: rgba(255, 82, 82, 0.15) !important;
+      border-color: #ff5252 !important;
+      box-shadow: 0 0 15px rgba(255, 82, 82, 0.2);
     }
 
     .container {
-      padding: 30px;
+      width: 100%;
+      margin: 0;
+      padding: 0;
     }
 
     /* Flash Styles */
     .flash-container {
       position: fixed;
-      top: 20px;
+      top: 80px;
       right: 20px;
-      z-index: 1000;
+      z-index: 1001;
     }
 
     .flash {
-      padding: 12px 20px;
+      padding: 12px 25px;
       margin-bottom: 10px;
-      border-radius: 6px;
+      border-radius: 12px;
       color: white;
-      font-weight: 500;
-      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-      animation: fadeIn 0.3s ease-in-out;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      animation: slideIn 0.4s ease-out;
+      border-left: 5px solid transparent;
+      background: rgba(255, 255, 255, 0.1);
     }
 
-    .flash.success {
-      background: #28a745;
-    }
+    .flash.success { border-color: #28a745; color: #72ff95; }
+    .flash.error { border-color: #dc3545; color: #ff8a8a; }
 
-    .flash.error {
-      background: #dc3545;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-10px); }
-      to { opacity: 1; transform: translateY(0); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(50px); }
+      to { opacity: 1; transform: translateX(0); }
     }
   </style>
 </head>
 <body>
 
-<!-- Navbar only if logged in -->
 {% if session.get("user_id") %}
 <header>
+  <a href="{{ url_for('dashboard') }}" class="brand">APS<span>2026</span></a>
+
   <nav>
-    {% if session.get("role") == "admin" %}
-<a href="{{ url_for('admin_dashboard') }}">Admin</a>
-{% endif %}
-
-    {% if session.get("role") == "teacher" %}
-        <a href="{{ url_for('upload_csv') }}">Upload CSV</a>
-    {% endif %}
-
-    {% if session.get("role") == "student" %}
-        <a href="{{ url_for('students_individual') }}">Students</a>
-    {% endif %}
-
-    <a href="{{ url_for('profile') }}">Profile</a>
-
-    <a href="{{ url_for('logout') }}">Logout</a>
-
+    <a href="{{ url_for('logout') }}" class="logout-link">Logout</a>
   </nav>
 </header>
 {% endif %}
 
 <div class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div id="flash-container" class="flash-container">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+      <script>
+        setTimeout(function() {
+          const flash = document.getElementById("flash-container");
+          if (flash) {
+            flash.style.opacity = "0";
+            flash.style.transform = "translateX(100px)";
+            flash.style.transition = "0.6s ease";
+            setTimeout(() => flash.remove(), 600);
+          }
+        }, 3000);
+      </script>
+    {% endif %}
+  {% endwith %}
 
-<!-- Flash Messages -->
-{% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div id="flash-container" class="flash-container">
-      {% for category, message in messages %}
-        <div class="flash {{ category }}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    </div>
-
-    <script>
-      setTimeout(function() {
-        const flash = document.getElementById("flash-container");
-        if (flash) {
-          flash.style.transition = "opacity 0.5s ease";
-          flash.style.opacity = "0";
-          setTimeout(() => flash.remove(), 500);
-        }
-      }, 2500); // Now disappears after 2.5 seconds
-    </script>
-  {% endif %}
-{% endwith %}
-
-{% block content %}{% endblock %}
-
+  {% block content %}{% endblock %}
 </div>
 
 </body>

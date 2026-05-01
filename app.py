@@ -17,7 +17,11 @@ from dotenv import load_dotenv
 import sqlalchemy
 from sqlalchemy import text
 from openpyxl import load_workbook
-from models import db, Student, Evaluation, User,Project
+from models import db, Student, Evaluation, User, Project, SubmissionDeadline
+from datetime import datetime
+from werkzeug.utils import secure_filename
+import os
+
 
 
 APP_DIR = Path(__file__).parent.resolve()
@@ -67,7 +71,14 @@ def create_app() -> Flask:
     import smtplib
     from email.mime.text import MIMEText
     from email.mime.multipart import MIMEMultipart
+    import json
 
+    @app.template_filter('from_json')
+    def from_json_filter(value):
+        try:
+            return json.loads(value) if value else []
+        except:
+            return []
 
     def send_email(to_email, subject, body):
         sender_email = os.getenv("EMAIL_USER")
@@ -97,69 +108,63 @@ def create_app() -> Flask:
     def download_project(filename):
         return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
 
-    @app.route("/approve-project/<int:id>")
+    @app.route("/approve-project/<int:id>", methods=["POST"])
     def approve_project(id):
-
         if session.get("role") != "teacher":
             flash("Access denied", "error")
             return redirect(url_for("login_page"))
 
         project = Project.query.get_or_404(id)
+
+        # Get marks from the form
+        marks_given = request.form.get("marks")
 
         project.status = "Approved"
+        project.marks = marks_given  # Save the marks
+        project.feedback = "Project approved with marks."
 
         db.session.commit()
 
-        # 📧 Send email to student
-        send_email(
-            project.student.email,
-            "Project Approved",
-            f"""
-    Hello {project.student.name},
+        # 📧 Send email with Marks included
+        try:
+            send_email(
+                project.student.email,
+                "Project Approved & Marks Assigned",
+                f"Hello {project.student.name},\n\nYour project '{project.project_name}' has been APPROVED.\n\nMarks Awarded: {marks_given}/100\n\nGroup ID: {project.group_no}"
+            )
+        except Exception as e:
+            print(f"Email error: {e}")
 
-    Your project "{project.filename}" has been APPROVED by the guide.
-
-    You can check the status in your dashboard.
-
-    Academic Project System
-    """
-        )
-
-        flash("Project approved", "success")
-
+        flash(f"Group {project.group_no} Approved with {marks_given} marks!", "success")
         return redirect(url_for("teacher_projects"))
-
-    @app.route("/reject-project/<int:id>")
+    @app.route("/reject-project/<int:id>", methods=["POST"])
     def reject_project(id):
-
         if session.get("role") != "teacher":
             flash("Access denied", "error")
             return redirect(url_for("login_page"))
 
         project = Project.query.get_or_404(id)
+        feedback = request.form.get("feedback")
+
+        if not feedback:
+            flash("Rejection feedback is required.", "warning")
+            return redirect(url_for("teacher_projects"))
 
         project.status = "Rejected"
-        project.feedback = "Please improve the project"
-
+        project.feedback = feedback
         db.session.commit()
 
-        send_email(
-            project.student.email,
-            "Project Rejected",
-            f"""
-    Hello {project.student.name},
+        # 📧 Send email to the Team Leader
+        try:
+            send_email(
+                project.student.email,
+                "Project Action Required: Rejected",
+                f"Hello {project.student.name},\n\nYour project file '{project.filename}' has been rejected.\n\nReason: {feedback}\n\nPlease revise your work and upload the updated file."
+            )
+        except Exception as e:
+            print(f"Email error: {e}")
 
-    Your project "{project.filename}" was rejected.
-
-    Reason:
-    {project.feedback}
-
-    Please update and upload again.
-    """
-        )
-
-        flash("Project rejected", "error")
-
+        flash("Project rejected and feedback sent.", "error")
         return redirect(url_for("teacher_projects"))
     @app.route("/my-project")
     def my_project():
@@ -202,27 +207,59 @@ def create_app() -> Flask:
         user = User.query.get(session["user_id"])
 
         if request.method == "POST":
-            user.name = request.form["name"]
-            user.usn = request.form.get("usn")
-            user.roll_number = request.form.get("roll_number")
-            user.college_name = request.form.get("college_name")
-            user.state = request.form.get("state")
 
-            new_password = request.form.get("new_password")
-            if new_password:
-                user.set_password(new_password)
+            user.name = request.form.get("name")
+            user.email = request.form.get("email")
+
+            if user.role == "student":
+                user.usn = request.form.get("usn")
+                user.roll_number = request.form.get("roll_number")
+                user.college_name = request.form.get("college_name")
+                user.state = request.form.get("state")
+
+            if user.role == "teacher":
+                user.phone = request.form.get("phone")
+                user.college_teacher = request.form.get("college_teacher")
 
             db.session.commit()
-            flash("Profile updated successfully!", "success")
+
+            flash("Profile updated successfully", "success")
+
             return redirect(url_for("profile"))
 
-        # ✅ THIS WAS MISSING
         return render_template("edit_profile.html", user=user)
+    @app.route("/change-password", methods=["GET", "POST"])
+    def change_password():
 
+        if "user_id" not in session:
+            return redirect(url_for("login_page"))
+
+        user = User.query.get(session["user_id"])
+
+        if request.method == "POST":
+
+            current_password = request.form["current_password"]
+            new_password = request.form["new_password"]
+            confirm_password = request.form["confirm_password"]
+
+            if not user.check_password(current_password):
+                flash("Current password is incorrect", "error")
+                return redirect(url_for("change_password"))
+
+            if new_password != confirm_password:
+                flash("Passwords do not match", "error")
+                return redirect(url_for("change_password"))
+
+            user.set_password(new_password)
+            db.session.commit()
+
+            flash("Password changed successfully", "success")
+            return redirect(url_for("profile"))
+
+        return render_template("change_password.html")
     @app.route("/login", methods=["GET", "POST"])
     def login_page():
 
-        # 🔒 If already logged in, redirect based on role
         if "user_id" in session:
 
             if session.get("role") == "admin":
@@ -238,26 +275,17 @@ def create_app() -> Flask:
 
             email = request.form["email"].lower()
             password = request.form["password"]
-            admin_code = request.form.get("admin_code")
 
             user = User.query.filter_by(email=email).first()
 
             if user and user.check_password(password):
 
-                # 🔐 Check admin access code BEFORE login
-                if user.role == "admin":
-                    if admin_code != ADMIN_CODE:
-                        flash("Invalid admin access code", "error")
-                        return redirect(url_for("login_page"))
-
-                # ✅ Create session after verification
                 session["user_id"] = user.id
                 session["role"] = user.role
                 session["name"] = user.name
 
                 flash("Login successful!", "success")
 
-                # 📧 Send login alert email
                 send_email(
                     user.email,
                     "Login Alert - Academic Project System",
@@ -272,49 +300,85 @@ def create_app() -> Flask:
     """
                 )
 
-                # 🔀 Role based redirect
+                # Role based redirect
                 if user.role == "admin":
                     return redirect(url_for("admin_dashboard"))
 
                 elif user.role == "teacher":
                     return redirect(url_for("upload_csv"))
 
+                elif user.role == "coordinator":  # 👈 ADD THIS
+                    return redirect(url_for("coordinator_dashboard"))
+
                 else:
                     return redirect(url_for("dashboard"))
 
             flash("Invalid credentials.", "error")
-            return redirect(url_for("login_page"))
 
         return render_template("login.html")
+
+    @app.route("/coordinator_dashboard")
+    def coordinator_dashboard():
+
+        if session.get("role") != "coordinator":
+            flash("Access denied", "error")
+            return redirect(url_for("login_page"))
+
+        return render_template("coordinator_dashboard.html")
     @app.route("/register", methods=["GET", "POST"])
 
     def register_page():
-        if request.method == "POST":
-            name = request.form["name"]
-            email = request.form["email"]
-            password = request.form["password"]
-            role = request.form["role"]
-            teacher_code = request.form.get("teacher_code")
 
-            # 👇 PASTE HERE
+        if request.method == "POST":
+            print("POST HIT")
+
+            print("FORM DATA:", request.form)
+
+            name = request.form.get("name")
+            email = request.form.get("email")
+            password = request.form.get("password")
+            role = request.form.get("role")  # ✅ FIXED
+
+            if not role:
+                flash("Please select a role", "error")
+                return redirect(url_for("register_page"))
+
+            teacher_code = request.form.get("teacher_code")
+            coordinator_code = request.form.get("coordinator_code")
+            admin_code = request.form.get("admin_code")
+
             usn = request.form.get("usn")
             roll_number = request.form.get("roll_number")
             college_name = request.form.get("college_name")
             state = request.form.get("state")
 
-            SECRET_CODE = "GNDEC2026"  # 🔒 Change this if you want
+            SECRET_CODE = "GNDEC2026"
+            COORDINATOR_CODE = "COORD2026"
 
-            # If teacher selected, verify secret code
+            # ✅ Teacher validation
             if role == "teacher":
                 if teacher_code != SECRET_CODE:
                     flash("Invalid Teacher Access Code.", "error")
                     return redirect(url_for("register_page"))
 
-            # Check if email already exists
+            # ✅ Coordinator validation
+            if role == "coordinator":
+                if coordinator_code != COORDINATOR_CODE:
+                    flash("Invalid Coordinator Access Code.", "error")
+                    return redirect(url_for("register_page"))
+
+            # ✅ Admin validation
+            if role == "admin":
+                if admin_code != ADMIN_CODE:
+                    flash("Invalid Admin Access Code", "error")
+                    return redirect(url_for("register_page"))
+
+            # ✅ Email exists check
             if User.query.filter_by(email=email).first():
                 flash("Email already registered.", "error")
                 return redirect(url_for("register_page"))
 
+            # ✅ Create user
             user = User(
                 name=name,
                 email=email,
@@ -324,24 +388,27 @@ def create_app() -> Flask:
                 college_name=college_name,
                 state=state
             )
+
             user.set_password(password)
 
             db.session.add(user)
             db.session.commit()
+
+            # ✅ Email
             send_email(
                 email,
                 "Welcome to Academic Project System",
                 f"""
-            Hello {name},
+    Hello {name},
 
-            Your account has been successfully created.
-            Role: {role}
+    Your account has been successfully created.
+    Role: {role}
 
-            Welcome to the Academic Project Management System.
+    Welcome to the Academic Project Management System.
 
-            Regards,
-            System Admin
-            """
+    Regards,
+    System Admin
+    """
             )
 
             flash("Registration successful. Please login.", "success")
@@ -351,28 +418,65 @@ def create_app() -> Flask:
 
     @app.route("/admin")
     def admin_dashboard():
-
-        # 🔒 Only admin allowed
         if "user_id" not in session or session.get("role") != "admin":
             flash("Access denied.", "error")
             return redirect(url_for("login_page"))
 
+        # Fetch counts for the cards
         total_students = User.query.filter_by(role="student").count()
         total_teachers = User.query.filter_by(role="teacher").count()
         total_users = User.query.count()
-        total_projects = Student.query.count()
 
+        total_projects = Project.query.count()
+        approved_projects = Project.query.filter_by(status="Approved").count()
+        rejected_projects = Project.query.filter_by(status="Rejected").count()
+        pending_projects = Project.query.filter_by(status="Pending").count()
+
+        # Get the User object for the Admin (fixes the UndefinedError)
+        user = User.query.get(session["user_id"])
+
+        # Get all users and projects to pass to the JavaScript filter
         users = User.query.all()
+
+        # We query projects and join with students to get Group Numbers and Project Titles
+        projects_list = Project.query.all()
 
         return render_template(
             "admin_dashboard.html",
+            user=user,
             students=total_students,
             teachers=total_teachers,
             users_count=total_users,
             projects=total_projects,
-            users=users
+            approved=approved_projects,
+            rejected=rejected_projects,
+            pending=pending_projects,
+            users=users,
+            projects_list=projects_list  # <--- PASS THIS TO THE TEMPLATE
         )
 
+    from datetime import datetime
+
+    @app.route("/set-deadline", methods=["GET", "POST"])
+    def set_deadline():
+
+        if session.get("role") != "admin":
+            flash("Access denied", "error")
+            return redirect(url_for("login_page"))
+
+        if request.method == "POST":
+            date_value = request.form["deadline"]
+
+            deadline = SubmissionDeadline(deadline=datetime.strptime(date_value, "%Y-%m-%d"))
+
+            db.session.add(deadline)
+            db.session.commit()
+
+            flash("Submission deadline set successfully", "success")
+
+            return redirect(url_for("admin_dashboard"))
+
+        return render_template("set_deadline.html")
     @app.route("/delete-user/<int:user_id>")
     def delete_user(user_id):
 
@@ -421,83 +525,133 @@ def create_app() -> Flask:
         flash("User role updated successfully.", "success")
 
         return redirect(url_for("admin_dashboard"))
-    @app.route("/dashboard")
-    def dashboard():
-        if "user_id" not in session:
-            return redirect(url_for("login_page"))
 
-        user = User.query.get(session["user_id"])
 
-        return render_template("dashboard.html", user=user)
 
     @app.route("/upload-project", methods=["GET", "POST"])
     def upload_project():
-
+        # 1. Security Check
         if "user_id" not in session:
             flash("Please login first.", "error")
             return redirect(url_for("login_page"))
 
+        user = User.query.get(session["user_id"])
+
         if request.method == "POST":
-
-            file = request.files["project_file"]
-
-            if file.filename == "":
+            # 2. File Validation
+            file = request.files.get("project_file")
+            if not file or file.filename == "":
                 flash("No file selected", "error")
                 return redirect(url_for("upload_project"))
 
+            # 3. Secure and Save the File
             filename = secure_filename(file.filename)
-
             file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
-            guide_email = "guide@gmail.com"  # later you can store this in database
 
-            send_email(
-                guide_email,
-                "Student Project Uploaded",
-                f"""
-            Hello Guide,
+            # 4. Database Logic: Update or Create (The "Upsert" Logic)
+            # We look for an existing project record linked to this team leader
+            project = Project.query.filter_by(student_id=user.id).first()
 
-            Student {session['name']} has uploaded a project.
+            if project:
+                # Update existing project record with the new file
+                project.filename = filename
+                project.project_name = request.form.get("project_name", project.project_name)
+                project.status = "Pending"  # Reset status so teacher knows it's a new version
+                project.upload_date = datetime.utcnow()
+                flash("Project file updated successfully!", "success")
+            else:
+                # Create a new record if one doesn't exist (Gatekeeper Fallback)
+                project = Project(
+                    student_id=user.id,
+                    filename=filename,
+                    project_name=request.form.get("project_name", "New Project"),
+                    status="Pending",
+                    upload_date=datetime.utcnow()
+                )
+                db.session.add(project)
+                flash("Project uploaded successfully!", "success")
 
-            File: {filename}
-
-            Please review it in the system.
-
-            Academic Project System
-            """
-            )
-
-            # save in database
-            project = Project(
-                student_id=session["user_id"],
-                filename=filename
-            )
-
-            db.session.add(project)
+            # 5. Save changes to DB
             db.session.commit()
-
-            flash("Project uploaded successfully!", "success")
-
             return redirect(url_for("dashboard"))
 
         return render_template("upload_project.html")
 
-    @app.route("/teacher-projects")
+    @app.route("/teacher_projects")
     def teacher_projects():
-
-        if "user_id" not in session or session.get("role") != "teacher":
-            flash("Access denied", "error")
+        if session.get("role") != "teacher":
             return redirect(url_for("login_page"))
 
-        projects = Project.query.all()
+        teacher_id = session.get("user_id")
+        # Only show projects assigned to THIS teacher
+        projects = Project.query.filter_by(teacher_id=teacher_id).all()
 
         return render_template("teacher_projects.html", projects=projects)
-    @app.route("/profile")
-    def profile():
-        if "user_id" not in session:
-            flash("Please login first.", "error")
+
+
+    import json
+    from datetime import date
+
+    @app.route("/setup-team", methods=["GET", "POST"])
+    def setup_team():
+        if "user_id" not in session or session.get("role") != "student":
             return redirect(url_for("login_page"))
 
         user = User.query.get(session["user_id"])
+
+        # If the leader already created a team, skip this page
+        existing_project = Project.query.filter_by(student_id=user.id).first()
+        if existing_project:
+            return redirect(url_for("dashboard"))
+
+        if request.method == "POST":
+            # 1. Collect the 3 Partners from the form
+            partners = []
+            for i in range(1, 4):
+                partners.append({
+                    "name": request.form.get(f"p{i}_name"),
+                    "usn": request.form.get(f"p{i}_usn"),
+                    "email": request.form.get(f"p{i}_email")
+                })
+
+            # 2. Add the Leader (The one logged in) as the 4th member
+            partners.append({
+                "name": user.name,
+                "usn": user.usn,
+                "email": user.email
+            })
+
+            # 3. Auto-generate the Group Number
+            current_year = date.today().year
+            # Count total projects to get the next sequence number
+            count = Project.query.count() + 1
+            new_group_no = f"GNDEC-{current_year}-{count:03d}"
+
+            # 4. Save to the Project Table (Mapping to your new Model)
+            new_project = Project(
+                group_no=new_group_no,
+                student_id=user.id,
+                partners_data=json.dumps(partners),  # Saves the list of 4 people as a string
+                status="Pending",
+                project_name="Pending Selection"
+            )
+
+            db.session.add(new_project)
+            db.session.commit()
+
+            flash(f"Team Registered! Group ID: {new_group_no}", "success")
+            return redirect(url_for("dashboard"))
+
+        return render_template("setup_team.html", user=user)
+
+    @app.route("/profile")
+    def profile():
+
+        if "user_id" not in session:
+            return redirect(url_for("login_page"))
+
+        user = User.query.get(session["user_id"])
+
         return render_template("profile.html", user=user)
 
     @app.route("/forgot-password", methods=["GET", "POST"])
@@ -549,6 +703,24 @@ def create_app() -> Flask:
 
         return render_template("verify_otp.html")
 
+    @app.route("/admin/team-leaders")
+    def view_team_leaders():
+        # Fetch all projects because they contain the Group IDs and Partner data
+        projects = Project.query.all()
+        return render_template("team_leaders_list.html", projects=projects)
+
+    @app.route("/admin/view-teams")
+    def view_teams():
+        # Security: Ensure only Admin or Coordinator can see this
+        if session.get("role") not in ["admin", "coordinator"]:
+            flash("Access Denied", "error")
+            return redirect(url_for("login_page"))
+
+        # Fetch all projects to show the Group IDs and Partners
+        projects = Project.query.all()
+
+        return render_template("team_leaders_list.html", projects=projects)
+
     @app.route("/reset-password", methods=["GET", "POST"])
     def reset_password():
 
@@ -582,6 +754,25 @@ def create_app() -> Flask:
         session.clear()
         flash("Logged out successfully.", "success")
         return redirect(url_for("login_page"))
+
+    @app.route("/dashboard")
+    def dashboard():
+        if "user_id" not in session:
+            return redirect(url_for("login_page"))
+
+        user = User.query.get(session["user_id"])
+
+        if user.role == "student":
+            project = Project.query.filter_by(student_id=user.id).first()
+
+            # If no project found, they haven't registered their team yet!
+            if not project:
+                flash("You must set up your team first.", "warning")
+                return redirect(url_for("setup_team"))
+
+            return render_template("student dasboard.html", user=user, project=project)
+
+        # ... logic for other roles ...
 
 
 

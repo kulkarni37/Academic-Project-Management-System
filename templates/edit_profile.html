@@ -2,83 +2,91 @@
 {% block content %}
 
 <style>
-.edit-wrapper {
-    display: flex;
-    justify-content: center;
-    margin-top: 60px;
+
+.edit-container{
+display:flex;
+justify-content:center;
+margin-top:60px;
 }
 
-.edit-card {
-    width: 600px;
-    background: white;
-    padding: 40px;
-    border-radius: 15px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+.edit-card{
+width:500px;
+background:white;
+padding:40px;
+border-radius:12px;
+box-shadow:0 10px 40px rgba(0,0,0,0.15);
 }
 
-.edit-title {
-    text-align: center;
-    font-size: 24px;
-    margin-bottom: 30px;
-    color: #112240;
+.edit-title{
+text-align:center;
+font-size:26px;
+margin-bottom:25px;
+color:#ff9800;
 }
 
-.edit-card input {
-    width: 100%;
-    padding: 12px;
-    margin-bottom: 18px;
-    border-radius: 8px;
-    border: 1px solid #ccc;
-    font-size: 14px;
+input{
+width:100%;
+padding:12px;
+margin-bottom:12px;
+border-radius:6px;
+border:1px solid #ccc;
 }
 
-.edit-card hr {
-    margin: 30px 0;
+.save-btn{
+width:100%;
+padding:12px;
+background:#ff9800;
+color:white;
+border:none;
+border-radius:6px;
+font-weight:bold;
+cursor:pointer;
 }
 
-.edit-card button {
-    width: 100%;
-    padding: 12px;
-    background: #112240;
-    color: white;
-    border: none;
-    border-radius: 25px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: 0.3s;
-}
-
-.edit-card button:hover {
-    background: #1e3c72;
-}
 </style>
 
-<div class="edit-wrapper">
-    <div class="edit-card">
+<div class="edit-container">
 
-        <div class="edit-title">Edit Profile</div>
+<div class="edit-card">
 
-        <form method="POST">
+<div class="edit-title">
+Edit Profile
+</div>
 
-            <input type="text" name="name" value="{{ user.name }}" required>
+<form method="POST">
 
-            <input type="text" name="usn" value="{{ user.usn }}">
+<input type="text" name="name" value="{{ user.name }}" placeholder="Full Name" required>
 
-            <input type="text" name="roll_number" value="{{ user.roll_number }}">
+<input type="email" name="email" value="{{ user.email }}" placeholder="Email Address" required>
 
-            <input type="text" name="college_name" value="{{ user.college_name }}">
 
-            <input type="text" name="state" value="{{ user.state }}">
+{% if user.role == "student" %}
 
-            <hr>
-            <h3>Change Password</h3>
-            <input type="password" name="new_password" placeholder="New Password">
+<input type="text" name="usn" value="{{ user.usn }}" placeholder="USN">
 
-            <button type="submit">Save Changes</button>
+<input type="text" name="roll_number" value="{{ user.roll_number }}" placeholder="Roll Number">
 
-        </form>
+<input type="text" name="college_name" value="{{ user.college_name }}" placeholder="College Name">
 
-    </div>
+<input type="text" name="state" value="{{ user.state }}" placeholder="State">
+
+{% endif %}
+
+
+{% if user.role == "teacher" %}
+
+<input type="text" name="phone" value="{{ user.phone }}" placeholder="Phone Number">
+
+<input type="text" name="college_teacher" value="{{ user.college_teacher }}" placeholder="College Name">
+
+{% endif %}
+
+<button class="save-btn">Save Changes</button>
+
+</form>
+
+</div>
+
 </div>
 
 {% endblock %}

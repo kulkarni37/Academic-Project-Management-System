@@ -1,0 +1,116 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    .team-container {
+        padding: 60px 40px;
+        min-height: 100vh;
+        color: white;
+    }
+
+    .header-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+
+    .glass-table-container {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(15px);
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .table-head {
+        background: rgba(0, 229, 255, 0.05); /* Cyan theme for Admin */
+    }
+
+    .table-head th {
+        padding: 18px;
+        color: #00e5ff;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 1px;
+        border-bottom: 2px solid rgba(0, 229, 255, 0.2);
+    }
+
+    td {
+        padding: 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        vertical-align: middle;
+    }
+
+    .group-badge {
+        border: 1px solid #ff9800;
+        padding: 4px 10px;
+        border-radius: 6px;
+        color: #ff9800;
+        font-weight: bold;
+    }
+
+    .btn-back {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: 0.3s;
+    }
+
+    .btn-back:hover {
+        background: rgba(255, 255, 255, 0.2);
+    }
+</style>
+
+<div class="team-container">
+    <div class="header-section">
+        <h2>Team <span style="color: #00e5ff;">Leaders</span></h2>
+        <a href="{{ url_for('dashboard') }}" class="btn-back">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <div class="glass-table-container">
+        <table>
+            <thead class="table-head">
+                <tr>
+                    <th>Leader Name</th>
+                    <th>Group ID</th>
+                    <th>Email</th>
+                    <th>Team Partners</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in projects %}
+                <tr>
+                    <td style="text-transform: capitalize; font-weight: 600;">
+                        {{ project.student.name if project.student else "N/A" }}
+                    </td>
+                    <td>
+                        <span class="group-badge">
+                            {{ project.group_no if project.group_no else "N/A" }}
+                        </span>
+                    </td>
+                    <td style="opacity: 0.8;">{{ project.student.email if project.student else "N/A" }}</td>
+                    <td style="font-size: 0.9rem; color: #aaa;">
+                        {{ project.partners_data if project.partners_data else "No partners added" }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

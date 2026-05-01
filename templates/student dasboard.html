@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block content %}
+
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+    :root {
+        --primary-orange: #ff9800;
+        --secondary-orange: #f57c00;
+        --glass-bg: rgba(255, 255, 255, 0.03);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    }
+
+    /* Reset & Full Background Fix */
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #0f2027; /* Fallback */
+    }
+
+    .main-wrapper {
+        background: var(--bg-gradient);
+        min-height: 100vh;
+        width: 100%;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        color: #ffffff;
+        padding: 60px 20px;
+        box-sizing: border-box;
+    }
+
+    /* Header Styling */
+    .header-section {
+        text-align: center;
+        margin-bottom: 60px;
+    }
+
+    .header-section h1 {
+        font-size: 3rem;
+        font-weight: 700;
+        letter-spacing: -1px;
+        margin-bottom: 10px;
+    }
+
+    .dynamic-name {
+        background: linear-gradient(to right, var(--primary-orange), #ffcc80);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-transform: capitalize;
+    }
+
+    .deadline-banner {
+        background: rgba(255, 152, 0, 0.1);
+        border: 1px solid rgba(255, 152, 0, 0.3);
+        padding: 10px 20px;
+        border-radius: 50px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.9rem;
+        color: #ffcc80;
+    }
+
+    /* Grid & Cards */
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 30px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .pro-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 40px 25px;
+        text-align: center;
+        text-decoration: none;
+        color: white;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pro-card:hover {
+        transform: translateY(-15px);
+        background: rgba(255, 152, 0, 0.05);
+        border-color: var(--primary-orange);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 20px rgba(255, 152, 0, 0.1);
+    }
+
+    .pro-card i {
+        font-size: 2.8rem;
+        margin-bottom: 20px;
+        transition: 0.3s;
+    }
+
+    .pro-card:hover i {
+        color: var(--primary-orange);
+        transform: scale(1.1);
+    }
+
+    .pro-card h3 {
+        font-size: 1.5rem;
+        margin: 10px 0;
+        font-weight: 600;
+    }
+
+    .pro-card p {
+        font-size: 0.9rem;
+        color: #a0a0a0;
+        line-height: 1.6;
+    }
+
+    /* Interactive Status Pills */
+    .status-badge {
+        margin-top: 20px;
+        padding: 8px 20px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .approved { background: rgba(0, 230, 118, 0.1); color: #00e676; border: 1px solid #00e676; }
+    .pending { background: rgba(255, 152, 0, 0.1); color: #ff9800; border: 1px solid #ff9800; }
+    .rejected { background: rgba(255, 82, 82, 0.1); color: #ff5252; border: 1px solid #ff5252; }
+    .none { background: rgba(255, 255, 255, 0.05); color: #777; border: 1px solid #444; }
+
+    /* Floating Animation for Visual Interest */
+    @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-5px); }
+        100% { transform: translateY(0px); }
+    }
+    .deadline-banner { animation: float 3s ease-in-out infinite; }
+</style>
+
+<div class="main-wrapper">
+    <div class="header-section">
+        <h1>Hello, <span class="dynamic-name">{{ user.name }}</span></h1>
+        
+        {% if deadline %}
+        <div class="deadline-banner">
+            <i class="fas fa-hourglass-half"></i>
+            <span>Submission Deadline: <strong>{{ deadline.deadline.strftime('%d %B, %Y') }}</strong></span>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="dashboard-grid">
+       <a href="{{ url_for('my_project') }}" class="pro-card">
+    <i class="fas fa-project-diagram" style="color: #64ffda;"></i>
+    <h3>My Project</h3>
+    <p>Monitor your submission progress and guide feedback.</p>
+
+    <div style="margin-top:20px; color:var(--primary-orange); font-size: 0.8rem; font-weight:700; text-transform: uppercase; letter-spacing: 1px;">
+        VIEW STATUS &rarr;
+    </div>
+</a>
+        <a href="{{ url_for('students_individual') }}" class="pro-card">
+            <i class="fas fa-chart-line" style="color: #448aff;"></i>
+            <h3>CIE Marks</h3>
+            <p>Access detailed feedback and evaluation scores.</p>
+            <div style="margin-top:20px; color:var(--primary-orange); font-size: 0.8rem; font-weight:700;">VIEW RESULTS &rarr;</div>
+        </a>
+
+        <a href="{{ url_for('upload_project') }}" class="pro-card">
+            <i class="fas fa-cloud-arrow-up" style="color: #ff9800;"></i>
+            <h3>Submission</h3>
+            <p>Submit your project reports and source code.</p>
+            <div style="margin-top:20px; color:var(--primary-orange); font-size: 0.8rem; font-weight:700;">UPLOAD NOW &rarr;</div>
+        </a>
+
+        <a href="{{ url_for('profile') }}" class="pro-card">
+            <i class="fas fa-fingerprint" style="color: #e040fb;"></i>
+            <h3>Profile</h3>
+            <p>Manage your credentials and personal information.</p>
+            <div style="margin-top:20px; color:var(--primary-orange); font-size: 0.8rem; font-weight:700;">EDIT ACCOUNT &rarr;</div>
+        </a>
+    </div>
+</div>
+
+{% endblock %}

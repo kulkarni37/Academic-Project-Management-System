@@ -1,47 +1,181 @@
 {% extends "base.html" %}
 {% block content %}
-<h3>Upload Evaluation Data Excel (.xlsx)</h3>
-<form method="post" enctype="multipart/form-data">
-  <div style="margin-bottom: 15px;">
-    <label for="phase"><strong>Select Phase:</strong></label>
-    <select name="phase" id="phase" required style="margin-left: 10px; padding: 5px;">
-      <option value="1" selected>Phase 1</option>
-      <option value="2">Phase 2</option>
-    </select>
-  </div>
-  
-  <div style="margin-bottom: 15px;">
-    <label for="review"><strong>Select Review:</strong></label>
-    <select name="review" id="review" required style="margin-left: 10px; padding: 5px;">
-      <option value="1" selected>Review 1</option>
-      <option value="2">Review 2</option>
-    </select>
-  </div>
-  
-  <div style="margin-bottom: 15px;">
-    <label for="file"><strong>Choose File:</strong></label>
-    <input type="file" name="file" id="file" accept=".xlsx" required style="margin-left: 10px;" />
-  </div>
-  
-  <button type="submit" style="padding: 8px 20px; font-size: 14px;">Upload</button>
-  <br><br>
 
-<a href="{{ url_for('teacher_projects') }}"
-   style="
-   padding:10px 20px;
-   background:#112240;
-   color:white;
-   text-decoration:none;
-   border-radius:6px;
-   font-weight:bold;">
-   View Uploaded Projects
-</a>
-</form>
-<p>Upload an Excel .xlsx file with a header row. Accepted headers (case-insensitive):</p>
-<ul>
-  <li>Required: <code>name</code>, <code>seat_no</code>, plus either <code>total</code> or all components.</li>
-  <li>Optional: <code>group_no</code>, <code>project_title</code>.</li>
-  <li>Optional components: <code>literature_survey</code>, <code>problem_identification</code>, <code>presentation</code>, <code>question_answer</code>.</li>
-  <li>Alternatively: <code>Member 1</code>, <code>Member 2</code>, <code>Internal Guide</code> totals (the app will compute components and averages).</li>
-</ul>
+<style>
+    /* Full screen centering */
+    .upload-wrapper {
+        min-height: 90vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 40px 20px;
+    }
+
+    .upload-card {
+        background: rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        padding: 45px;
+        width: 100%;
+        max-width: 650px;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+        color: #ffffff; /* Ensures all text is visible */
+    }
+
+    .upload-card h3 {
+        color: #ff9800; /* Your theme orange */
+        font-size: 1.8rem;
+        margin-bottom: 30px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .form-group {
+        margin-bottom: 25px;
+    }
+
+    .form-group label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 10px;
+        color: rgba(255, 255, 255, 0.9);
+    }
+
+    /* Styled Select and Input fields */
+    select, input[type="file"] {
+        width: 100%;
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        color: white;
+        font-size: 1rem;
+        transition: 0.3s;
+        outline: none;
+    }
+
+    select:focus, input[type="file"]:focus {
+        border-color: #ff9800;
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Dropdown options color fix */
+    select option {
+        background: #1a323a;
+        color: white;
+    }
+
+    .btn-submit {
+        background: #ff9800;
+        color: #000;
+        border: none;
+        padding: 15px;
+        border-radius: 12px;
+        font-weight: 800;
+        font-size: 1rem;
+        width: 100%;
+        cursor: pointer;
+        transition: 0.3s;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .btn-submit:hover {
+        background: #ffa726;
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(255, 152, 0, 0.3);
+    }
+
+    .secondary-action {
+        text-align: center;
+        margin-top: 25px;
+    }
+
+    .secondary-action a {
+        color: #ff9800;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    /* Instructions Box */
+    .instructions {
+        margin-top: 35px;
+        padding: 20px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 15px;
+        font-size: 0.85rem;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .instructions p {
+        color: #ff9800;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .instructions ul {
+        padding-left: 20px;
+        color: rgba(255, 255, 255, 0.7);
+    }
+
+    .instructions code {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 2px 5px;
+        border-radius: 4px;
+        color: #fff;
+    }
+</style>
+
+<div class="upload-wrapper">
+    <div class="upload-card">
+        <h3>Upload Evaluation Data</h3>
+
+        <form method="post" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="phase">Select Phase</label>
+                <select name="phase" id="phase" required>
+                    <option value="1">Phase 1</option>
+                    <option value="2">Phase 2</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="review">Select Review</label>
+                <select name="review" id="review" required>
+                    <option value="1">Review 1</option>
+                    <option value="2">Review 2</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="file">Choose Excel File (.xlsx)</label>
+                <input type="file" name="file" id="file" accept=".xlsx" required />
+            </div>
+
+            <button type="submit" class="btn-submit">
+                <i class="fas fa-file-import"></i> Start Import
+            </button>
+        </form>
+
+        <div class="secondary-action">
+            <a href="{{ url_for('teacher_projects') }}">
+                View Uploaded Student Projects <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="instructions">
+            <p><i class="fas fa-info-circle"></i> File Requirements</p>
+            <ul>
+                <li>Required: <code>name</code>, <code>seat_no</code></li>
+                <li>Optional: <code>group_no</code>, <code>project_title</code></li>
+                <li>Component columns like <code>presentation</code> or <code>qna</code></li>
+                <li>Calculations are automated by the system.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
 {% endblock %}
