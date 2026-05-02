@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block content %}
+
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+    :root {
+        --primary-orange: #ff9800;
+        --secondary-orange: #f57c00;
+        --glass-bg: rgba(255, 255, 255, 0.03);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    }
+
+    html, body {
+        margin: 0; padding: 0; height: 100%; background: #0f2027;
+    }
+
+    .main-wrapper {
+        background: var(--bg-gradient);
+        min-height: 100vh;
+        width: 100%;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        color: #ffffff;
+        padding: 60px 20px;
+        box-sizing: border-box;
+    }
+
+    /* Header Styling */
+    .header-section { text-align: center; margin-bottom: 60px; }
+    .header-section h1 { font-size: 3rem; font-weight: 700; letter-spacing: -1px; margin-bottom: 10px; }
+    .dynamic-name {
+        background: linear-gradient(to right, var(--primary-orange), #ffcc80);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-transform: capitalize;
+    }
+
+    /* Setup Forms (Steps 1 & 2) */
+    .setup-container {
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        padding: 40px;
+        max-width: 800px;
+        margin: 0 auto;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+
+    .glass-input {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        padding: 12px 15px;
+        border-radius: 10px;
+        color: white;
+        width: 100%;
+        outline: none;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        transition: 0.3s;
+    }
+    .glass-input:focus {
+        border-color: var(--primary-orange);
+        background: rgba(255,255,255,0.1);
+    }
+
+    .btn-setup {
+        width: 100%; padding: 15px; background: var(--primary-orange); color: #000;
+        border: none; border-radius: 12px; font-weight: 800; cursor: pointer;
+        margin-top: 20px; transition: 0.3s; font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .btn-setup:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(255,152,0,0.3); }
+
+    /* Final Dashboard Cards (Step 3) */
+    .dashboard-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 30px; max-width: 1200px; margin: 0 auto;
+    }
+    .pro-card {
+        background: var(--glass-bg); backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border); border-radius: 24px;
+        padding: 40px 25px; text-align: center; text-decoration: none; color: white;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .pro-card:hover {
+        transform: translateY(-15px); background: rgba(255, 152, 0, 0.05);
+        border-color: var(--primary-orange);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 20px rgba(255, 152, 0, 0.1);
+    }
+    .pro-card i { font-size: 2.8rem; margin-bottom: 20px; transition: 0.3s; }
+    .pro-card:hover i { color: var(--primary-orange); transform: scale(1.1); }
+    .pro-card h3 { font-size: 1.5rem; margin: 10px 0; font-weight: 600; }
+    .pro-card p { font-size: 0.9rem; color: #a0a0a0; line-height: 1.6; }
+
+    .deadline-banner {
+        background: rgba(255, 152, 0, 0.1); border: 1px solid rgba(255, 152, 0, 0.3);
+        padding: 10px 20px; border-radius: 50px; display: inline-flex; align-items: center;
+        gap: 10px; font-size: 0.9rem; color: #ffcc80; animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-5px); } 100% { transform: translateY(0px); } }
+
+    /* Add this inside your existing <style> block */
+    .partner-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .compact {
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+    }
+    .compact::placeholder {
+        color: rgba(255,255,255,0.3);
+        font-size: 0.8rem;
+    }
+    .submit-btn {
+        width: 100%; padding: 12px; background: #ff9800; color: #000;
+        border: none; border-radius: 8px; font-weight: 800; font-size: 0.9rem;
+        cursor: pointer; letter-spacing: 0.5px; transition: background 0.2s;
+    }
+    .submit-btn:hover {
+        background: #f57c00;
+    }
+</style>
+
+
+
+<div class="main-wrapper">
+    <div class="header-section">
+        <h1>Hello, <span class="dynamic-name">{{ user.name }}</span></h1>
+    </div>
+
+
+    {% if not project %}
+        <div class="setup-container" style="padding: 30px;">
+            <h2 style="color: var(--primary-orange); text-align: center; margin-bottom: 5px;">Step 1: Initialize Your Team</h2>
+            <p style="text-align: center; opacity: 0.7; margin-bottom: 30px;">Register your partners to generate your Group ID. (Minimum 2 members, maximum 4)</p>
+
+            <form action="{{ url_for('setup_team') }}" method="POST">
+
+                <!-- Team Leader: Auto-filled and Disabled -->
+                <h4 style="color: #ff9800; text-transform: uppercase; font-size: 0.75rem; margin-bottom: 10px; letter-spacing: 1px;">Team Leader (Mandatory)</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; opacity: 0.6;">
+                    <input type="text" value="{{ user.name }}" disabled class="glass-input compact">
+                    <input type="text" value="{{ user.usn }}" disabled class="glass-input compact">
+                </div>
+
+                <h4 style="color: #00e5ff; text-transform: uppercase; font-size: 0.75rem; margin-bottom: 10px; letter-spacing: 1px;">Partner Details</h4>
+
+                <!-- Partner 1: Mandatory -->
+                <div class="partner-grid">
+                    <input type="text" name="p1_name" placeholder="Partner 1 Name *" required class="glass-input compact">
+                    <input type="text" name="p1_usn" placeholder="USN *" required class="glass-input compact">
+                    <input type="email" name="p1_email" placeholder="Email *" required class="glass-input compact">
+                </div>
+
+                <!-- Partner 2: Optional -->
+                <div class="partner-grid">
+                    <input type="text" name="p2_name" placeholder="Partner 2 Name (Optional)" class="glass-input compact">
+                    <input type="text" name="p2_usn" placeholder="USN (Optional)" class="glass-input compact">
+                    <input type="email" name="p2_email" placeholder="Email (Optional)" class="glass-input compact">
+                </div>
+
+                <!-- Partner 3: Optional -->
+                <div class="partner-grid" style="margin-bottom: 25px;">
+                    <input type="text" name="p3_name" placeholder="Partner 3 Name (Optional)" class="glass-input compact">
+                    <input type="text" name="p3_usn" placeholder="USN (Optional)" class="glass-input compact">
+                    <input type="email" name="p3_email" placeholder="Email (Optional)" class="glass-input compact">
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    CONFIRM TEAM & GENERATE GROUP ID
+                </button>
+            </form>
+        </div>
+    {# ==========================================
+       STEP 2: DOMAIN SELECTION
+       ========================================== #}
+  {# ==========================================
+       STEP 2: DOMAIN SELECTION
+       ========================================== #}
+    {% elif project.project_name == "Pending Selection" %}
+        <div class="setup-container" style="max-width: 600px; text-align: center;">
+            <h2 style="color: #00e5ff; margin-bottom: 5px;">Step 2: Project Domain</h2>
+            <p style="opacity: 0.7; margin-bottom: 20px;">Your Team ID is: <b style="color: var(--primary-orange);">{{ project.group_no }}</b></p>
+
+            <form action="{{ url_for('select_domain') }}" method="POST">
+                <div style="margin-bottom: 25px; text-align: left;">
+                    <label style="display: block; margin-bottom: 10px; color: #00e5ff; font-weight: 600;">Select Your Domain Specialization:</label>
+                    <select name="domain" required class="glass-input" style="background: rgba(0,0,0,0.3); cursor: pointer;">
+                        <option value="" disabled selected>-- Choose from Approved Broad Areas --</option>
+
+                        <!-- Loop through the domains passed from app.py -->
+                        {% for domain, count in domain_counts.items() %}
+                            {% if count >= 3 %}
+                                <!-- Disable the option and show it is full in red -->
+                                <option value="{{ domain }}" disabled style="color: #ff5252;">
+                                    {{ domain }} (FULL - 3/3 Teams)
+                                </option>
+                            {% else %}
+                                <!-- Keep it clickable and show remaining spots -->
+                                <option value="{{ domain }}" style="color: white;">
+                                    {{ domain }} ({{ count }}/3 Teams)
+                                </option>
+                            {% endif %}
+                        {% endfor %}
+
+                    </select>
+                    <small style="display:block; margin-top:8px; opacity:0.7; font-size:0.8rem; color: #fff;">
+                        Note: A maximum of 3 teams are allowed per broad area.
+                    </small>
+                </div>
+                <button type="submit" class="btn-setup" style="background: #00e5ff;">CONFIRM DOMAIN <i class="fas fa-check"></i></button>
+            </form>
+        </div>
+
+    {# ==========================================
+       STEP 3: FINAL DASHBOARD (Your existing code!)
+       ========================================== #}
+    {% else %}
+
+        <!-- Deadline banner only shows on final dashboard -->
+        <div style="text-align: center; margin-top: -40px; margin-bottom: 50px;">
+            {% if deadline %}
+            <div class="deadline-banner">
+                <i class="fas fa-hourglass-half"></i>
+                <span>Submission Deadline: <strong>{{ deadline.deadline.strftime('%d %B, %Y') }}</strong></span>
+            </div>
+            {% endif %}
+            <p style="opacity: 0.8; margin-top: 15px;">Team: <b style="color:var(--primary-orange);">{{ project.group_no }}</b> | Domain: <b style="color:#00e5ff;">{{ project.project_name }}</b></p>
+        </div>
+
+        <div class="dashboard-grid">
+            <a href="{{ url_for('my_project') }}" class="pro-card">
+                <i class="fas fa-project-diagram" style="color: #64ffda;"></i>
+                <h3>My Project</h3>
+                <p>Monitor your submission progress and guide feedback.</p>
+                <div style="margin-top:20px; color:var(--primary-orange); font-size: 0.8rem; font-weight:700; text-transform: uppercase; letter-spacing: 1px;">VIEW STATUS &rarr;</div>
+            </a>
+
+            <a href="{{ url_for('students_individual') }}" class="pro-card">
+                <i class="fas fa-chart-line" style="color: #448aff;"></i>
+                <h3>CIE Marks</h3>
+                <p>Access detailed feedback and evaluation scores.</p>
+                <div style="margin-top:20px; color:var(--primary-orange); font-size: 0.8rem; font-weight:700;">VIEW RESULTS &rarr;</div>
+            </a>
+
+            <a href="{{ url_for('upload_project') }}" class="pro-card">
+                <i class="fas fa-cloud-arrow-up" style="color: #ff9800;"></i>
+                <h3>Submission</h3>
+                <p>Submit your project reports and source code.</p>
+                <div style="margin-top:20px; color:var(--primary-orange); font-size: 0.8rem; font-weight:700;">UPLOAD NOW &rarr;</div>
+            </a>
+
+            <a href="{{ url_for('profile') }}" class="pro-card">
+                <i class="fas fa-fingerprint" style="color: #e040fb;"></i>
+                <h3>Profile</h3>
+                <p>Manage your credentials and personal information.</p>
+                <div style="margin-top:20px; color:var(--primary-orange); font-size: 0.8rem; font-weight:700;">EDIT ACCOUNT &rarr;</div>
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}

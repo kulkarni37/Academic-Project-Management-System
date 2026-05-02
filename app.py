@@ -22,10 +22,9 @@ from datetime import datetime
 from werkzeug.utils import secure_filename
 import os
 
-
-
 APP_DIR = Path(__file__).parent.resolve()
 EXPORTS_DIR = APP_DIR / "exports"
+
 
 def create_app() -> Flask:
     # Load .env if present
@@ -54,12 +53,13 @@ def create_app() -> Flask:
             future=True,
         )
         with engine_no_db.connect() as conn:
-            conn.execute(text(f"CREATE DATABASE IF NOT EXISTS `{db_name}` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"))
+            conn.execute(text(
+                f"CREATE DATABASE IF NOT EXISTS `{db_name}` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"))
         app.config["SQLALCHEMY_DATABASE_URI"] = (
             f"mysql+pymysql://{db_user}:{db_pass}@{db_host}:{db_port}/{db_name}?charset=utf8mb4"
         )
     else:
-        app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{APP_DIR/'app.db'}"
+        app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{APP_DIR / 'app.db'}"
 
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     print("Database URI:", app.config["SQLALCHEMY_DATABASE_URI"])
@@ -137,6 +137,7 @@ def create_app() -> Flask:
 
         flash(f"Group {project.group_no} Approved with {marks_given} marks!", "success")
         return redirect(url_for("teacher_projects"))
+
     @app.route("/reject-project/<int:id>", methods=["POST"])
     def reject_project(id):
         if session.get("role") != "teacher":
@@ -166,6 +167,7 @@ def create_app() -> Flask:
 
         flash("Project rejected and feedback sent.", "error")
         return redirect(url_for("teacher_projects"))
+
     @app.route("/my-project")
     def my_project():
 
@@ -175,6 +177,7 @@ def create_app() -> Flask:
         project = Project.query.filter_by(student_id=session["user_id"]).first()
 
         return render_template("my_project.html", project=project)
+
     @app.route("/")
     def index():
         if "user_id" in session:
@@ -228,6 +231,7 @@ def create_app() -> Flask:
             return redirect(url_for("profile"))
 
         return render_template("edit_profile.html", user=user)
+
     @app.route("/change-password", methods=["GET", "POST"])
     def change_password():
 
@@ -257,6 +261,7 @@ def create_app() -> Flask:
             return redirect(url_for("profile"))
 
         return render_template("change_password.html")
+
     @app.route("/login", methods=["GET", "POST"])
     def login_page():
 
@@ -325,8 +330,8 @@ def create_app() -> Flask:
             return redirect(url_for("login_page"))
 
         return render_template("coordinator_dashboard.html")
-    @app.route("/register", methods=["GET", "POST"])
 
+    @app.route("/register", methods=["GET", "POST"])
     def register_page():
 
         if request.method == "POST":
@@ -477,6 +482,7 @@ def create_app() -> Flask:
             return redirect(url_for("admin_dashboard"))
 
         return render_template("set_deadline.html")
+
     @app.route("/delete-user/<int:user_id>")
     def delete_user(user_id):
 
@@ -525,8 +531,6 @@ def create_app() -> Flask:
         flash("User role updated successfully.", "success")
 
         return redirect(url_for("admin_dashboard"))
-
-
 
     @app.route("/upload-project", methods=["GET", "POST"])
     def upload_project():
@@ -588,7 +592,6 @@ def create_app() -> Flask:
 
         return render_template("teacher_projects.html", projects=projects)
 
-
     import json
     from datetime import date
 
@@ -605,16 +608,22 @@ def create_app() -> Flask:
             return redirect(url_for("dashboard"))
 
         if request.method == "POST":
-            # 1. Collect the 3 Partners from the form
+            # 1. Collect the Partners from the form (Handling Optionals!)
             partners = []
             for i in range(1, 4):
-                partners.append({
-                    "name": request.form.get(f"p{i}_name"),
-                    "usn": request.form.get(f"p{i}_usn"),
-                    "email": request.form.get(f"p{i}_email")
-                })
+                p_name = request.form.get(f"p{i}_name")
+                p_usn = request.form.get(f"p{i}_usn")
+                p_email = request.form.get(f"p{i}_email")
 
-            # 2. Add the Leader (The one logged in) as the 4th member
+                # ONLY save this partner if the name field is not empty
+                if p_name and p_name.strip() != "":
+                    partners.append({
+                        "name": p_name.strip(),
+                        "usn": p_usn.strip() if p_usn else "",
+                        "email": p_email.strip() if p_email else ""
+                    })
+
+            # 2. Add the Leader (The one logged in) as the final member
             partners.append({
                 "name": user.name,
                 "usn": user.usn,
@@ -627,11 +636,11 @@ def create_app() -> Flask:
             count = Project.query.count() + 1
             new_group_no = f"GNDEC-{current_year}-{count:03d}"
 
-            # 4. Save to the Project Table (Mapping to your new Model)
+            # 4. Save to the Project Table
             new_project = Project(
                 group_no=new_group_no,
                 student_id=user.id,
-                partners_data=json.dumps(partners),  # Saves the list of 4 people as a string
+                partners_data=json.dumps(partners),  # Saves the valid people as a string
                 status="Pending",
                 project_name="Pending Selection"
             )
@@ -643,7 +652,6 @@ def create_app() -> Flask:
             return redirect(url_for("dashboard"))
 
         return render_template("setup_team.html", user=user)
-
     @app.route("/profile")
     def profile():
 
@@ -749,11 +757,33 @@ def create_app() -> Flask:
             return redirect(url_for("login_page"))
 
         return render_template("reset_password.html", user=user)
+
     @app.route("/logout")
     def logout():
         session.clear()
         flash("Logged out successfully.", "success")
         return redirect(url_for("login_page"))
+
+    # 1. Define the official list of domains from the college document globally
+    PROJECT_DOMAINS = [
+        "Block Chain",
+        "Artificial intelligence",
+        "Machine Learning",
+        "Robotics",
+        "Web Design",
+        "Networking",
+        "Data Analytics/Data Sciences",
+        "Cloud Computing",
+        "Mobile App Development",
+        "Data Bases/Geo Spatial Data Bases",
+        "Cyber Security",
+        "IoT",
+        "Deep Learning",
+        "Virtual Reality",
+        "Game Development",
+        "System Software",
+        "Other Applications relevant to Society/Recent technological trends"
+    ]
 
     @app.route("/dashboard")
     def dashboard():
@@ -765,17 +795,42 @@ def create_app() -> Flask:
         if user.role == "student":
             project = Project.query.filter_by(student_id=user.id).first()
 
-            # If no project found, they haven't registered their team yet!
-            if not project:
-                flash("You must set up your team first.", "warning")
-                return redirect(url_for("setup_team"))
+            # Calculate how many teams have taken each domain
+            domain_counts = {domain: 0 for domain in PROJECT_DOMAINS}
 
-            return render_template("student dasboard.html", user=user, project=project)
+            # Count all existing projects that aren't "Pending Selection"
+            active_projects = Project.query.filter(Project.project_name != "Pending Selection").all()
+            for p in active_projects:
+                if p.project_name in domain_counts:
+                    domain_counts[p.project_name] += 1
 
-        # ... logic for other roles ...
+            # We pass the domain_counts dictionary to the HTML so it knows what to disable
+            return render_template("student_dashboard.html", user=user, project=project, domain_counts=domain_counts)
 
+        return redirect(url_for("index"))
 
+    @app.route("/select-domain", methods=["POST"])
+    def select_domain():
+        if "user_id" not in session:
+            return redirect(url_for("login_page"))
 
+        domain_choice = request.form.get("domain")
+        project = Project.query.filter_by(student_id=session["user_id"]).first()
+
+        if project:
+            # HARD STOP: Check the database to see if 3 teams already have this domain
+            current_count = Project.query.filter_by(project_name=domain_choice).count()
+
+            if current_count >= 3:
+                flash(f"Sorry, '{domain_choice}' is already full (Max 3 teams). Please select another.", "error")
+                return redirect(url_for("dashboard"))
+
+            # If it's safe, save the domain
+            project.project_name = domain_choice
+            db.session.commit()
+            flash(f"Domain '{domain_choice}' successfully confirmed!", "success")
+
+        return redirect(url_for("dashboard"))
     @app.route("/upload", methods=["GET", "POST"])
     def upload_csv():
 
@@ -831,6 +886,7 @@ def create_app() -> Flask:
                         val = vals[i] if i < len(vals) else None
                         row[key] = val
                     yield row
+
             rows_iter = iter_rows_dict()
 
             # Map common header names to our keys
@@ -840,7 +896,7 @@ def create_app() -> Flask:
                 h = normalize_header(raw)
                 # Default: map normalized key to raw header (for dynamic lookup)
                 key_map[h] = raw
-                
+
                 if h in ("name", "student_name"):
                     key_map["name"] = raw
                 elif h in ("seat_no", "seatno", "usn", "univ_seat_no"):
@@ -896,7 +952,8 @@ def create_app() -> Flask:
 
                 student = Student.query.filter_by(seat_no=seat_no).one_or_none()
                 if not student:
-                    student = Student(name=name, seat_no=seat_no, group_no=group_no, project_title=project_title, project_guide=project_guide)
+                    student = Student(name=name, seat_no=seat_no, group_no=group_no, project_title=project_title,
+                                      project_guide=project_guide)
                     db.session.add(student)
                 else:
                     # update all fields if provided (including name for corrections/updates)
@@ -1016,6 +1073,7 @@ def create_app() -> Flask:
             review=review,
             config=config
         )
+
     @app.route("/students/groupwise")
     def students_groupwise():
         # Session-persistent phase and review
@@ -1023,27 +1081,27 @@ def create_app() -> Flask:
         review = request.args.get("review", session.get("current_review", 1), type=int)
         session["current_phase"] = phase
         session["current_review"] = review
-        
+
         # Get review configuration
         config = get_review_config(phase, review)
-        
+
         # Get all students with their evaluations, grouped by group_no
         students = Student.query.order_by(Student.group_no, Student.name).all()
-        
+
         # Group students by group_no
         groups = {}
         for student in students:
             group_no = student.group_no or "No Group"
-            
+
             # Get evaluation for specific phase and review
             ev = Evaluation.query.filter_by(student=student, phase=phase, review_no=review).first()
             if ev:
                 if group_no not in groups:
                     groups[group_no] = []
                 groups[group_no].append((student, ev))
-        
+
         return render_template("students_groupwise.html", groups=groups, phase=phase, review=review, config=config)
-    
+
     @app.route("/students/guidewise")
     def students_guidewise():
         # Session-persistent phase and review
@@ -1051,25 +1109,25 @@ def create_app() -> Flask:
         review = request.args.get("review", session.get("current_review", 1), type=int)
         session["current_phase"] = phase
         session["current_review"] = review
-        
+
         # Get review configuration
         config = get_review_config(phase, review)
-        
+
         # Get all students with their evaluations, grouped by guide
         students = Student.query.order_by(Student.name).all()
-        
+
         # Group students by their actual project guide from database
         guides = {}
-        
+
         for student in students:
             ev = Evaluation.query.filter_by(student=student, phase=phase, review_no=review).first()
             if ev and student.project_guide:
                 guide_name = student.project_guide.strip()
-                
+
                 if guide_name not in guides:
                     guides[guide_name] = []
                 guides[guide_name].append((student, ev))
-        
+
         return render_template("students_guidewise.html", guides=guides, phase=phase, review=review, config=config)
 
     @app.route("/students/individual")
@@ -1140,6 +1198,7 @@ def create_app() -> Flask:
                                phase=phase,
                                review=review,
                                config=config)
+
     @app.route("/students/<int:student_id>")
     def student_detail(student_id: int):
         # Session-persistent phase and review
@@ -1147,18 +1206,18 @@ def create_app() -> Flask:
         review = request.args.get("review", session.get("current_review", 1), type=int)
         session["current_phase"] = phase
         session["current_review"] = review
-        
+
         student = Student.query.get_or_404(student_id)
         # Get evaluation for specific phase and review
         ev = Evaluation.query.filter_by(student=student, phase=phase, review_no=review).first()
-        
+
         if not ev:
             flash(f"No evaluation found for Phase {phase} Review {review}", "error")
             return redirect(url_for("list_students", phase=phase, review=review))
-        
+
         # Get review configuration
         config = get_review_config(phase, review)
-        
+
         return render_template("student_detail.html", student=student, ev=ev, phase=phase, review=review, config=config)
 
     @app.route("/students/<int:student_id>/download")
@@ -1168,15 +1227,15 @@ def create_app() -> Flask:
         review = request.args.get("review", session.get("current_review", 1), type=int)
         session["current_phase"] = phase
         session["current_review"] = review
-        
+
         student = Student.query.get_or_404(student_id)
         # Get evaluation for specific phase and review
         ev = Evaluation.query.filter_by(student=student, phase=phase, review_no=review).first()
-        
+
         if not ev:
             flash(f"No evaluation found for Phase {phase} Review {review}", "error")
             return redirect(url_for("list_students", phase=phase, review=review))
-        
+
         pdf_buffer = build_review1_pdf(student, ev, phase, review)
         filename = f"Phase{phase}_Review{review}_{student.seat_no}_{student.name.replace(' ', '_')}.pdf"
         return send_file(pdf_buffer, as_attachment=True, download_name=filename, mimetype="application/pdf")
@@ -1186,7 +1245,7 @@ def create_app() -> Flask:
         # Get phase/review from query params or session
         phase = request.args.get("phase", session.get("current_phase", 1), type=int)
         review = request.args.get("review", session.get("current_review", 1), type=int)
-        
+
         student = Student.query.get_or_404(student_id)
         ev = Evaluation.query.filter_by(student_id=student.id, phase=phase, review_no=review).first()
         if not ev:
@@ -1208,11 +1267,11 @@ def create_app() -> Flask:
         writer.writerow(["Phase", phase])
         writer.writerow(["Review", review])
         writer.writerow([])
-        writer.writerow(["Component", "Member 1", "Member 2", "Internal Guide", "Average"]) 
+        writer.writerow(["Component", "Member 1", "Member 2", "Internal Guide", "Average"])
 
         rows = []
         for i in range(1, 5):
-            lbl = f"{labels[i-1]} ({max_marks[i-1]})"
+            lbl = f"{labels[i - 1]} ({max_marks[i - 1]})"
             m1 = getattr(ev, f"member1_criteria{i}", 0) or 0
             m2 = getattr(ev, f"member2_criteria{i}", 0) or 0
             g = getattr(ev, f"guide_criteria{i}", 0) or 0
@@ -1235,21 +1294,22 @@ def create_app() -> Flask:
 
         bio.seek(0)
         filename = f"Phase{phase}_Review{review}_{student.seat_no}_{student.name.replace(' ', '_')}.csv"
-        return send_file(io.BytesIO(bio.getvalue().encode("utf-8")), as_attachment=True, download_name=filename, mimetype="text/csv")
+        return send_file(io.BytesIO(bio.getvalue().encode("utf-8")), as_attachment=True, download_name=filename,
+                         mimetype="text/csv")
 
     @app.route("/export.csv")
     def download_export_csv():
         # Get phase/review from session or params
         phase = request.args.get("phase", session.get("current_phase", 1), type=int)
         review = request.args.get("review", session.get("current_review", 1), type=int)
-        
+
         # Get dynamic configuration
         config = get_review_config(phase, review)
         labels = [c['name'] for c in config['criteria']]
-        
+
         bio = io.StringIO()
         writer = csv.writer(bio)
-        
+
         # Headers
         header_row = [
             "group_no", "project_title", "seat_no", "name", "phase", "review_no"
@@ -1259,12 +1319,12 @@ def create_app() -> Flask:
             for lbl in labels:
                 header_row.append(f"{evaluator}_{lbl.lower().replace(' ', '_')}")
             header_row.append(f"{evaluator}_total")
-        
+
         # Add average headers
         for lbl in labels:
             header_row.append(f"avg_{lbl.lower().replace(' ', '_')}")
         header_row.append("avg_total_marks")
-        
+
         writer.writerow(header_row)
 
         students = Student.query.order_by(Student.group_no, Student.name).all()
@@ -1272,7 +1332,7 @@ def create_app() -> Flask:
             ev = Evaluation.query.filter_by(student_id=s.id, phase=phase, review_no=review).first()
             if not ev:
                 continue
-            
+
             row = [
                 s.group_no or "",
                 s.project_title or "",
@@ -1281,25 +1341,25 @@ def create_app() -> Flask:
                 phase,
                 review
             ]
-            
+
             ev_data = {}
             # Evaluate totals for each member
             totals = {"member1": 0, "member2": 0, "guide": 0}
             avgs = {}
-            
+
             for i in range(1, 5):
                 m1 = getattr(ev, f"member1_criteria{i}", 0) or 0
                 m2 = getattr(ev, f"member2_criteria{i}", 0) or 0
                 g = getattr(ev, f"guide_criteria{i}", 0) or 0
-                
+
                 ev_data[f"member1_{i}"] = m1
                 ev_data[f"member2_{i}"] = m2
                 ev_data[f"guide_{i}"] = g
-                
+
                 totals["member1"] += m1
                 totals["member2"] += m2
                 totals["guide"] += g
-                
+
                 avgs[i] = int(round((m1 + m2 + g) / 3))
 
             # Add member marks to row
@@ -1307,65 +1367,67 @@ def create_app() -> Flask:
                 for i in range(1, 5):
                     row.append(ev_data[f"{evaluator}_{i}"])
                 row.append(totals[evaluator])
-            
+
             # Add averages
             avg_sum = 0
             for i in range(1, 5):
                 row.append(avgs[i])
                 avg_sum += avgs[i]
             row.append(ev.total_marks)
-            
+
             writer.writerow(row)
 
         bio.seek(0)
         filename = f"Evaluations_Phase{phase}_Review{review}.csv"
-        return send_file(io.BytesIO(bio.getvalue().encode("utf-8")), as_attachment=True, download_name=filename, mimetype="text/csv")
-    
+        return send_file(io.BytesIO(bio.getvalue().encode("utf-8")), as_attachment=True, download_name=filename,
+                         mimetype="text/csv")
+
     @app.route("/summary.pdf")
     def download_summary_pdf():
         # Collect all evaluations grouped by phase and review
         students = Student.query.order_by(Student.name).all()
-        
+
         # Structure: {(phase, review): {'guides': {...}, 'groups': {...}}}
         all_data = {}
-        
+
         # Define all possible phase-review combinations
         phase_review_combos = [(1, 1), (1, 2), (2, 1), (2, 2)]
-        
+
         for phase, review in phase_review_combos:
             guides = {}
             groups = {}
-            
+
             for student in students:
                 ev = next((e for e in student.evaluations if e.phase == phase and e.review_no == review), None)
-                
+
                 # Add to guides
                 if ev and student.project_guide:
                     guide_name = student.project_guide.strip()
                     if guide_name not in guides:
                         guides[guide_name] = []
                     guides[guide_name].append((student, ev))
-                
+
                 # Add to groups
                 if ev:
                     group_no = student.group_no or "No Group"
                     if group_no not in groups:
                         groups[group_no] = []
                     groups[group_no].append((student, ev))
-            
+
             # Only include if there's data
             if guides or groups:
                 all_data[(phase, review)] = {'guides': guides, 'groups': groups}
-        
+
         if not all_data:
             flash("No evaluation data found to generate summary.", "error")
             return redirect(url_for("list_students"))
-        
+
         pdf_buffer = build_comprehensive_pdf(all_data)
         filename = f"CIE_Comprehensive_Report_All_Reviews_{date.today().strftime('%Y%m%d')}.pdf"
         return send_file(pdf_buffer, as_attachment=True, download_name=filename, mimetype="application/pdf")
 
     return app
+
 
 if __name__ == "__main__":
     app = create_app()
