@@ -136,7 +136,7 @@ def create_app() -> Flask:
             print(f"Email error: {e}")
 
         flash(f"Group {project.group_no} Approved with {marks_given} marks!", "success")
-        return redirect(url_for("teacher_projects"))
+        return redirect(url_for("teacher_dashboard"))
 
     @app.route("/reject-project/<int:id>", methods=["POST"])
     def reject_project(id):
@@ -166,7 +166,7 @@ def create_app() -> Flask:
             print(f"Email error: {e}")
 
         flash("Project rejected and feedback sent.", "error")
-        return redirect(url_for("teacher_projects"))
+        return redirect(url_for("teacher_dashboard"))
 
     @app.route("/my-project")
     def my_project():
@@ -271,7 +271,7 @@ def create_app() -> Flask:
                 return redirect(url_for("admin_dashboard"))
 
             elif session.get("role") == "teacher":
-                return redirect(url_for("upload_csv"))
+                return redirect(url_for("teacher_dashboard"))
 
             else:
                 return redirect(url_for("dashboard"))
@@ -310,7 +310,7 @@ def create_app() -> Flask:
                     return redirect(url_for("admin_dashboard"))
 
                 elif user.role == "teacher":
-                    return redirect(url_for("upload_csv"))
+                    return redirect(url_for("teacher_dashboard"))
 
                 elif user.role == "coordinator":  # 👈 ADD THIS
                     return redirect(url_for("coordinator_dashboard"))
@@ -321,6 +321,34 @@ def create_app() -> Flask:
             flash("Invalid credentials.", "error")
 
         return render_template("login.html")
+
+    @app.route("/teacher-dashboard")
+    def teacher_dashboard():
+        # 1. Make sure someone is actually logged in
+        if "user_id" not in session:
+            return redirect(url_for("login_page"))
+
+        # 2. Get the user from the database
+        user = User.query.get(session["user_id"])
+
+        # 3. Safety Check: Kick them out if they aren't a teacher
+        if not user or user.role != "teacher":
+            flash("Unauthorized access.", "error")
+            return redirect(url_for("dashboard"))
+
+        # 4. Grab ONLY projects assigned to this logged-in teacher
+        my_assigned_projects = Project.query.filter_by(guide_email=user.email).all()
+
+        # 5. Unpack the JSON team data so the HTML can read it
+        import json
+        for project in my_assigned_projects:
+            if project.partners_data:
+                project.team_members = json.loads(project.partners_data)
+            else:
+                project.team_members = []
+
+        # 6. Send the projects to your brand new HTML file
+        return render_template("teacher_dashboard.html", user=user, projects=my_assigned_projects)
 
     @app.route("/coordinator_dashboard")
     def coordinator_dashboard():
@@ -483,54 +511,6 @@ def create_app() -> Flask:
 
         return render_template("set_deadline.html")
 
-    @app.route("/delete-user/<int:user_id>")
-    def delete_user(user_id):
-
-        # 🔒 Only admin allowed
-        if "user_id" not in session or session.get("role") != "admin":
-            flash("Access denied.", "error")
-            return redirect(url_for("login_page"))
-
-        user = User.query.get_or_404(user_id)
-
-        # Prevent admin deleting themselves
-        if user.id == session["user_id"]:
-            flash("You cannot delete your own account.", "error")
-            return redirect(url_for("admin_dashboard"))
-
-        db.session.delete(user)
-        db.session.commit()
-
-        flash("User deleted successfully.", "success")
-
-        return redirect(url_for("admin_dashboard"))
-
-    @app.route("/change-role/<int:user_id>")
-    def change_role(user_id):
-
-        # 🔒 Only admin allowed
-        if "user_id" not in session or session.get("role") != "admin":
-            flash("Access denied.", "error")
-            return redirect(url_for("login_page"))
-
-        user = User.query.get_or_404(user_id)
-
-        # Prevent admin changing their own role
-        if user.id == session["user_id"]:
-            flash("You cannot change your own role.", "error")
-            return redirect(url_for("admin_dashboard"))
-
-        # Toggle role
-        if user.role == "student":
-            user.role = "teacher"
-        elif user.role == "teacher":
-            user.role = "student"
-
-        db.session.commit()
-
-        flash("User role updated successfully.", "success")
-
-        return redirect(url_for("admin_dashboard"))
 
     @app.route("/upload-project", methods=["GET", "POST"])
     def upload_project():
@@ -581,16 +561,7 @@ def create_app() -> Flask:
 
         return render_template("upload_project.html")
 
-    @app.route("/teacher_projects")
-    def teacher_projects():
-        if session.get("role") != "teacher":
-            return redirect(url_for("login_page"))
 
-        teacher_id = session.get("user_id")
-        # Only show projects assigned to THIS teacher
-        projects = Project.query.filter_by(teacher_id=teacher_id).all()
-
-        return render_template("teacher_projects.html", projects=projects)
 
     import json
     from datetime import date
@@ -601,21 +572,19 @@ def create_app() -> Flask:
             return redirect(url_for("login_page"))
 
         user = User.query.get(session["user_id"])
-
-        # If the leader already created a team, skip this page
         existing_project = Project.query.filter_by(student_id=user.id).first()
+
         if existing_project:
             return redirect(url_for("dashboard"))
 
         if request.method == "POST":
-            # 1. Collect the Partners from the form (Handling Optionals!)
+            # 1. Collect Partners
             partners = []
             for i in range(1, 4):
                 p_name = request.form.get(f"p{i}_name")
                 p_usn = request.form.get(f"p{i}_usn")
                 p_email = request.form.get(f"p{i}_email")
 
-                # ONLY save this partner if the name field is not empty
                 if p_name and p_name.strip() != "":
                     partners.append({
                         "name": p_name.strip(),
@@ -623,32 +592,25 @@ def create_app() -> Flask:
                         "email": p_email.strip() if p_email else ""
                     })
 
-            # 2. Add the Leader (The one logged in) as the final member
-            partners.append({
-                "name": user.name,
-                "usn": user.usn,
-                "email": user.email
-            })
+            # 2. Add Leader
+            partners.append({"name": user.name, "usn": user.usn, "email": user.email})
 
-            # 3. Auto-generate the Group Number
-            current_year = date.today().year
-            # Count total projects to get the next sequence number
+            # 3. Generate Group ID
             count = Project.query.count() + 1
-            new_group_no = f"GNDEC-{current_year}-{count:03d}"
+            new_group_no = f"GNDEC-{date.today().year}-{count:03d}"
 
-            # 4. Save to the Project Table
+            # 4. Save to Database
             new_project = Project(
                 group_no=new_group_no,
                 student_id=user.id,
-                partners_data=json.dumps(partners),  # Saves the valid people as a string
+                partners_data=json.dumps(partners),
                 status="Pending",
                 project_name="Pending Selection"
             )
-
             db.session.add(new_project)
             db.session.commit()
 
-            flash(f"Team Registered! Group ID: {new_group_no}", "success")
+            flash("Team Registered! Now, please select your project domain.", "success")
             return redirect(url_for("dashboard"))
 
         return render_template("setup_team.html", user=user)
@@ -792,6 +754,13 @@ def create_app() -> Flask:
 
         user = User.query.get(session["user_id"])
 
+        # --- ADD THIS SAFETY CHECK HERE ---
+        if not user:
+            session.clear()  # Clears the corrupted memory
+            flash("Session expired. Please log in again.", "error")
+            return redirect(url_for("login_page"))
+        # ----------------------------------
+
         if user.role == "student":
             project = Project.query.filter_by(student_id=user.id).first()
 
@@ -816,20 +785,101 @@ def create_app() -> Flask:
 
         domain_choice = request.form.get("domain")
         project = Project.query.filter_by(student_id=session["user_id"]).first()
+        user = User.query.get(session["user_id"])
 
         if project:
-            # HARD STOP: Check the database to see if 3 teams already have this domain
+            # 1. Check if the domain is already full (Max 3 teams per domain)
             current_count = Project.query.filter_by(project_name=domain_choice).count()
-
             if current_count >= 3:
-                flash(f"Sorry, '{domain_choice}' is already full (Max 3 teams). Please select another.", "error")
+                flash(f"Sorry, '{domain_choice}' is already full. Please select another.", "error")
                 return redirect(url_for("dashboard"))
 
-            # If it's safe, save the domain
+            # Save the Domain choice
             project.project_name = domain_choice
-            db.session.commit()
-            flash(f"Domain '{domain_choice}' successfully confirmed!", "success")
 
+            # 🤖 --- AUTOMATIC GUIDE ALLOCATION LOGIC ---
+            # Update these names and emails to match your real teachers
+            DOMAIN_GUIDES = {
+                "Machine Learning": [
+                    {"name": "Prof. Sharma", "email": "sakshikulkarni12195@gmail.com"},
+                    {"name": "Dr. Kumar", "email": "kulksakshi123@gmail.com"}
+                ],
+                "Web Design": [
+                    {"name": "Prof. Gupta", "email": "gupta@gndec.edu"}
+                ],
+                "Block Chain": [
+                    {"name": "Dr. Reddy", "email": "reddy@gndec.edu"}
+                ],
+                "Cloud Computing": [
+                    {"name": "Prof. Verma", "email": "verma@gndec.edu"}
+                ]
+            }
+
+            # Find available teachers for the chosen domain
+            available_guides = DOMAIN_GUIDES.get(domain_choice, [])
+
+            if available_guides:
+                # LOAD BALANCING: Pick the teacher with the fewest projects
+                selected_guide = available_guides[0]
+                min_load = 999
+
+                for guide in available_guides:
+                    current_load = Project.query.filter_by(guide_name=guide["name"]).count()
+                    if current_load < min_load:
+                        min_load = current_load
+                        selected_guide = guide
+
+                # Save the allocated guide to your new database columns
+                project.guide_name = selected_guide["name"]
+                project.guide_email = selected_guide["email"]
+            else:
+                # Fallback if domain is not in dictionary
+                project.guide_name = "Department Coordinator"
+                project.guide_email = "admin@gndec.edu"
+
+            db.session.commit()
+            # --------------------------------------------
+
+            # 📧 --- SEND EMAILS TO STUDENTS AND THE GUIDE ---
+            if project.partners_data:
+                partners = json.loads(project.partners_data)
+                team_roster = "\n".join([f"- {p['name']} ({p.get('usn', 'N/A')})" for p in partners])
+
+                # Notify Students
+                for partner in partners:
+                    if partner.get("email"):
+                        try:
+                            send_email(
+                                partner["email"],
+                                "Project Confirmation & Guide Assigned",
+                                f"Hello {partner['name']},\n\n"
+                                f"Your domain '{domain_choice}' is confirmed.\n\n"
+                                f"📌 YOUR ASSIGNED GUIDE: {project.guide_name}\n"
+                                f"📧 CONTACT: {project.guide_email}\n\n"
+                                f"Group ID: {project.group_no}\n"
+                                f"Team Members:\n{team_roster}"
+                            )
+                        except Exception as e:
+                            print(f"Student email failed: {e}")
+
+                # Notify the Teacher
+                if project.guide_email and project.guide_email != "admin@gndec.edu":
+                    try:
+                        send_email(
+                            project.guide_email,
+                            f"New Project Team Assigned: {project.group_no}",
+                            f"Hello {project.guide_name},\n\n"
+                            f"A new student team has been automatically assigned to you for the '{domain_choice}' domain.\n\n"
+                            f"Group ID: {project.group_no}\n"
+                            f"Team Members:\n{team_roster}\n\n"
+                            f"Please log in to your portal to view their synopsis and grade them."
+                        )
+                    except Exception as e:
+                        print(f"Guide email failed: {e}")
+
+            flash(f"Domain confirmed! {project.guide_name} has been assigned as your guide.", "success")
+
+        return redirect(url_for("dashboard"))
         return redirect(url_for("dashboard"))
     @app.route("/upload", methods=["GET", "POST"])
     def upload_csv():

@@ -53,6 +53,9 @@ class Project(db.Model):
     # Workflow Status
     status = db.Column(db.String(20), default="Pending")  # Pending, Approved, Rejected
     feedback = db.Column(db.String(500))
+    # Add these two lines for the automatic guide allocation
+    guide_name = db.Column(db.String(100), nullable=True, default="Pending Assignment")
+    guide_email = db.Column(db.String(100), nullable=True)
 
     # Allocation Link (Which teacher is guiding this group)
     teacher_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)

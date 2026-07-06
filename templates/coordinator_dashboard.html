@@ -2,70 +2,111 @@
 {% block content %}
 
 <style>
-    .coord-container { padding: 60px 40px; min-height: 100vh; color: white; }
+    .coord-container {
+        padding: 60px 40px;
+        min-height: 100vh;
+        color: white;
+        text-align: center;
+    }
+
+    .coord-container h2 {
+        color: #00e5ff;
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+        font-weight: 800;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    }
+
     .glass-card {
         background: rgba(255, 255, 255, 0.03);
         backdrop-filter: blur(15px);
-        border-radius: 20px;
+        -webkit-backdrop-filter: blur(15px);
+        border-radius: 24px;
         border: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 30px;
-        margin-bottom: 30px;
+        padding: 40px;
+        max-width: 600px;
+        margin: 20px auto;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
     }
-    .upload-box {
-        display: flex; align-items: center; gap: 20px;
-        padding: 20px; border: 2px dashed rgba(0, 229, 255, 0.3); border-radius: 15px;
+
+    .btn-download {
+        display: inline-block;
+        background: #ff9800;
+        color: #111;
+        padding: 12px 25px;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        text-decoration: none;
+        transition: 0.3s;
+        box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
     }
-    .custom-file-upload {
-        background: #00e5ff; color: #000; padding: 10px 20px;
-        border-radius: 8px; font-weight: bold; cursor: pointer;
+
+    .btn-download:hover {
+        background: #e68a00;
+        transform: translateY(-2px);
     }
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-    th { color: #ff9800; text-transform: uppercase; font-size: 0.8rem; padding: 15px; border-bottom: 2px solid rgba(255, 152, 0, 0.2); }
-    td { padding: 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+
+    .btn-upload {
+        background: #4caf50;
+        color: white;
+        padding: 12px 25px;
+        border-radius: 8px;
+        border: none;
+        font-size: 1.1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+        width: 100%;
+        margin-top: 15px;
+    }
+
+    .btn-upload:hover {
+        background: #388e3c;
+    }
+
+    .file-input-wrapper {
+        background: rgba(0,0,0,0.2);
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px dashed rgba(255,255,255,0.3);
+        margin-top: 15px;
+        text-align: left;
+    }
 </style>
 
 <div class="coord-container">
-    <h2 style="color: #ff9800; margin-bottom: 10px;">Coordinator <span style="color: #fff;">Panel</span></h2>
-    <p style="opacity: 0.6; margin-bottom: 30px;">Manage project allocations and master records via CSV upload.</p>
+    <h2><i class="fas fa-sitemap"></i> Coordinator Portal</h2>
+    <p style="color: #aaa; font-size: 1.1rem;">Manage finalized evaluations and export grading data.</p>
 
+    <!-- STEP 1: DOWNLOAD SECTION -->
     <div class="glass-card">
-        <h4 style="margin-bottom: 15px;"><i class="fas fa-file-import"></i> Import Project Master List</h4>
-        <form method="POST" enctype="multipart/form-data" class="upload-box">
-            <input type="file" name="csv_file" id="csv_file" accept=".csv" required>
-            <button type="submit" class="custom-file-upload" style="border: none;">UPLOAD & SYNC DATA</button>
-        </form>
-        <small style="display: block; margin-top: 10px; color: #aaa;">CSV Format: group_no, project_name, leader_email, guide_name, partners</small>
+        <i class="fas fa-file-download" style="font-size: 3rem; color: #ff9800; margin-bottom: 15px;"></i>
+        <h3>1. Download Teacher Marks</h3>
+        <p style="color: #bbb; margin-bottom: 20px; font-size: 0.9rem;">
+            Download the master CSV. Add your coordinator marks in a new column named <strong>"Coordinator Marks"</strong>.
+        </p>
+        <a href="{{ url_for('download_marks_csv') }}" class="btn-download">
+            <i class="fas fa-download"></i> Download CSV
+        </a>
     </div>
 
-    <div class="glass-card" style="padding: 0; overflow: hidden;">
-        <table>
-            <thead style="background: rgba(255,255,255,0.02);">
-                <tr>
-                    <th>Group ID</th>
-                    <th>Project Title</th>
-                    <th>Team Leader</th>
-                    <th>Partners</th>
-                    <th>Guide</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for p in projects %}
-                <tr>
-                    <td style="color: #00e5ff; font-weight: bold;">{{ p.group_no }}</td>
-                    <td><b>{{ p.project_name }}</b></td>
-                    <td>{{ p.student.name }}</td>
-                    <td style="font-size: 0.85rem; opacity: 0.7;">{{ p.partners_data }}</td>
-                    <td>{{ p.teacher.name if p.teacher else 'Not Assigned' }}</td>
-                    <td>
-                        <span style="color: {{ '#4caf50' if p.status == 'Approved' else '#ff9800' }};">
-                            ● {{ p.status }}
-                        </span>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <!-- STEP 2: UPLOAD SECTION -->
+    <div class="glass-card">
+        <i class="fas fa-file-upload" style="font-size: 3rem; color: #4caf50; margin-bottom: 15px;"></i>
+        <h3>2. Upload Final Evaluations</h3>
+        <p style="color: #bbb; margin-bottom: 20px; font-size: 0.9rem;">
+            Upload the updated CSV file to save the final coordinator marks to the database.
+        </p>
+
+        <form action="{{ url_for('upload_coordinator_marks') }}" method="POST" enctype="multipart/form-data">
+            <div class="file-input-wrapper">
+                <input type="file" name="csv_file" accept=".csv" required style="color: white; width: 100%;">
+            </div>
+            <button type="submit" class="btn-upload">
+                <i class="fas fa-upload"></i> Process Final Marks
+            </button>
+        </form>
     </div>
 </div>
 

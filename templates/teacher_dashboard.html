@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    .teacher-container {
+        padding: 60px 40px;
+        min-height: 100vh;
+        color: white;
+    }
+
+    .teacher-container h2 {
+        color: #ff9800;
+        font-size: 2.2rem;
+        margin-bottom: 10px;
+        font-weight: 800;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+    }
+
+    .glass-table-container {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        border-radius: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        margin-top: 30px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .table-head {
+        background: rgba(255, 152, 0, 0.15);
+    }
+
+    .table-head th {
+        padding: 20px;
+        color: #ff9800;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 1.5px;
+        border-bottom: 2px solid rgba(255, 152, 0, 0.3);
+    }
+
+    td {
+        padding: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        vertical-align: top;
+    }
+
+    .group-id {
+        background: rgba(255, 152, 0, 0.1);
+        color: #ff9800;
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 152, 0, 0.3);
+        font-family: 'monospace';
+        font-weight: bold;
+        display: inline-block;
+        margin-bottom: 10px;
+    }
+
+    .marks-input {
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid #00e5ff;
+        border-radius: 6px;
+        color: white;
+        padding: 8px;
+        width: 70px;
+        text-align: center;
+        outline: none;
+    }
+
+    .marks-input:focus {
+        border-color: #ff9800;
+    }
+
+    .btn-approve {
+        display: block;
+        background: #4caf50;
+        color: white;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        font-weight: bold;
+        cursor: pointer;
+        width: 100%;
+        transition: 0.3s;
+        margin-top: 15px;
+    }
+
+    .btn-approve:hover { background: #388e3c; }
+
+    .btn-reject {
+        background: rgba(244, 67, 54, 0.2);
+        color: #f44336;
+        border: 1px solid #f44336;
+        padding: 8px;
+        border-radius: 8px;
+        width: 100%;
+        margin-top: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .btn-reject:hover { background: #f44336; color: white; }
+
+    .student-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(255,255,255,0.02);
+        padding: 8px 12px;
+        margin-bottom: 5px;
+        border-radius: 6px;
+        border-left: 3px solid #00e5ff;
+    }
+</style>
+
+<div class="teacher-container">
+    <h2><i class="fas fa-chalkboard-teacher"></i> Guide Review <span style="color: #fff;">Portal</span></h2>
+    <p style="color: #aaa;">Welcome, {{ user.name }}. Manage your assigned teams and allocate individual marks below.</p>
+
+    <div class="glass-table-container">
+        <table>
+            <thead class="table-head">
+                <tr>
+                    <th style="width: 20%;">Team Details</th>
+                    <th style="width: 15%;">Submitted File</th>
+                    <th style="width: 45%;">Team Members & Grading</th>
+                    <th style="width: 20%;">Actions / Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for project in projects %}
+                <tr>
+                    <!-- TEAM DETAILS -->
+                    <td>
+                        <span class="group-id">{{ project.group_no if project.group_no else "N/A" }}</span><br>
+                        <strong style="color: #00e5ff;">Domain:</strong> {{ project.project_name }}<br>
+                        <small style="color: #888;">Leader: {{ project.student.name if project.student else "Unknown" }}</small>
+                    </td>
+
+                    <!-- FILE DOWNLOAD -->
+                    <td>
+                        {% if project.filename %}
+                            <a href="{{ url_for('download_project', filename=project.filename) }}" target="_blank" style="color: #4caf50; text-decoration: none; font-weight: bold; display: flex; align-items: center; gap: 8px;">
+                                <i class="fas fa-file-pdf" style="font-size: 1.5rem;"></i> View Report
+                            </a>
+                        {% else %}
+                            <span style="color: #ff5252; opacity: 0.8;"><i class="fas fa-times-circle"></i> No Upload Yet</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- GRADING SECTION -->
+                    <td>
+                        <form action="{{ url_for('approve_project', id=project.id) }}" method="POST" id="gradeForm_{{ project.id }}">
+                            {% for student in project.team_members %}
+                                <div class="student-row">
+                                    <div>
+                                        <strong style="font-size: 0.95rem;">{{ student.name }}</strong><br>
+                                        <small style="color: #aaa;">{{ student.usn if student.usn else "N/A" }}</small>
+                                    </div>
+
+                                    {% if project.status == 'Pending' %}
+                                        <!-- Show input boxes if grading is needed -->
+                                        <div>
+                                            <input type="number" name="marks_{{ loop.index0 }}" placeholder="Marks" required class="marks-input" min="0" max="100">
+                                            <span style="color: #888; font-size: 0.8rem; margin-left: 5px;">/ 100</span>
+                                        </div>
+                                    {% else %}
+                                        <!-- Just show the saved marks if already graded -->
+                                        <div style="font-size: 1.2rem; font-weight: bold; color: #ff9800;">
+                                            {{ student.get('marks', '--') }} <span style="font-size: 0.8rem; color:#888;">/ 100</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                    </td>
+
+                    <!-- ACTIONS -->
+                    <td>
+                        {% if project.status == 'Pending' %}
+                            <button type="submit" form="gradeForm_{{ project.id }}" class="btn-approve">
+                                <i class="fas fa-check-circle"></i> Approve & Save Marks
+                            </button>
+                        </form>
+
+                        <form action="{{ url_for('reject_project', id=project.id) }}" method="POST">
+                            <input type="text" name="feedback" placeholder="Reason for rejection..." required style="width: 100%; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.2); color:white; padding:10px; border-radius:6px; margin-top:15px; outline:none;">
+                            <button type="submit" class="btn-reject">
+                                <i class="fas fa-times-circle"></i> Reject Report
+                            </button>
+                        </form>
+
+                        {% elif project.status == 'Approved' %}
+                            <div style="background: rgba(76, 175, 80, 0.1); border: 1px solid #4caf50; padding: 15px; border-radius: 10px; text-align: center;">
+                                <i class="fas fa-check-circle" style="color: #4caf50; font-size: 2rem; margin-bottom: 10px;"></i>
+                                <span style="font-weight: bold; color: #4caf50; display: block;">Approved & Graded</span>
+                            </div>
+                        {% elif project.status == 'Rejected' %}
+                            <div style="background: rgba(244, 67, 54, 0.1); border: 1px solid #f44336; padding: 15px; border-radius: 10px; text-align: center;">
+                                <i class="fas fa-times-circle" style="color: #f44336; font-size: 2rem; margin-bottom: 10px;"></i>
+                                <span style="font-weight: bold; color: #f44336; display: block;">Rejected</span>
+                                <small style="color: #ccc; margin-top: 5px; display: block;">Waiting for student update.</small>
+                            </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 50px; color: #888;">
+                        <i class="fas fa-folder-open" style="font-size: 3rem; margin-bottom: 15px; opacity: 0.5;"></i><br>
+                        You currently have no project teams assigned to you.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
